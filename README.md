@@ -15,6 +15,14 @@
 
 </div>
 
+## Android / iOS downloads
+
+- [CI artifacts](https://github.com/juhjuhx/OpenDeSqueeze/actions): select a successful platform run and download its artifact.
+- [Android releases](https://github.com/juhjuhx/OpenDeSqueeze/releases)
+- [iOS preview](ios/README.md): native SwiftUI, iOS 17+, batch PNG/MP4 export. IPA requires signing; device validation and Android feature parity remain pending.
+
+
+
 OpenDeSqueeze is a small Android utility for correcting footage shot through anamorphic lenses. It batch-processes photos and videos on-device, without uploading media and without bundling FFmpeg.
 
 It is intentionally narrow in scope: **select media → choose the squeeze factor → preview output geometry → export**.
