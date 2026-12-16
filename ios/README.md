@@ -1,0 +1,2 @@
+# OpenDeSqueeze iOS preview
+Native SwiftUI, iOS 17+. Import local files, batch export PNG and MP4, custom squeeze and geometry modes. AVFoundation chooses export encoding; explicit HEVC/AVC selection, audio passthrough, PhotosPicker, HDR validation, hardware verification and media integration tests remain pending. No network service. GPL-3.0 as root project. CI artifacts are unsigned and require signing for physical devices. This is a preview, not Android feature parity.
