@@ -10,6 +10,14 @@
 
 </div>
 
+## Android / iOS 下載
+
+- [Android APK 與 iOS IPA 建置產物](https://github.com/juhjuhx/OpenDeSqueeze/actions)：選擇對應平台最近成功的執行紀錄，下載 Artifacts。
+- [Android Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases)
+- [iOS Preview 說明](ios/README.md)：iOS 17+，原生 SwiftUI，PNG / MP4 批次輸出；IPA 未簽名，須自行簽名。尚未達 Android 功能對等及實機驗證。
+
+
+
 OpenDeSqueeze 是一個用途非常集中的 Android 小工具：把變形寬銀幕鏡頭拍出的 squeezed 照片與影片，在手機上直接做幾何校正。
 
 工作流刻意保持簡單：
