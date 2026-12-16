@@ -1,0 +1,30 @@
+name: OpenDeSqueeze
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  OpenDeSqueeze:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.opendesqueeze.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+  GeometryTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests, Sources/Geometry.swift]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.opendesqueeze.tests
+schemes:
+  OpenDeSqueeze:
+    build:
+      targets:
+        OpenDeSqueeze: all
+    test:
+      targets: [GeometryTests]
