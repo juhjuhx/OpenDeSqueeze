@@ -17,7 +17,9 @@ jobs:
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - run: blood test && blood check && blood lint
+      - run: blood test
+      - run: blood check
+      - run: blood lint
       - run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           mkdir -p out
@@ -38,7 +40,8 @@ jobs:
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - run: blood test && blood check
+      - run: blood test
+      - run: blood check
       - run: |
           mkdir -p out/device out/simulator
           blood build desqueeze --target ios-arm64 --emit staticlib --emit-header out/device/desqueeze.h -o out/device/libdesqueeze.a
