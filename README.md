@@ -192,6 +192,10 @@ You can:
 
 A stable release signing workflow is planned before a formal 1.0 release.
 
+### Upgrade and build on your own device
+
+Existing Android users should check signing compatibility before installing an update. See [upgrade instructions](BUILDING.md#upgrading-an-existing-android-installation). The [local build matrix](BUILDING.md#local-builds-platform-support) covers desktop Android builds, experimental Termux and mobile Linux routes, iOS signing limitations and planned native desktop support. The Blood branch is not yet a verified in-place upgrade or a complete iOS/desktop application.
+
 ## Contributing
 
 Forks, bug reports, device compatibility reports, and pull requests are welcome.
