@@ -222,3 +222,13 @@ OpenDeSqueeze v0.1 is a clean-room implementation built on Android framework API
 ---
 
 **Current status:** functional v0.1 Android prototype with successful on-device photo/video transcoding and a working GitHub Actions build pipeline.
+
+### One-line local build (experimental branch)
+
+With JDK 17, Gradle 9.5.0 and compatible Android SDK tools installed:
+
+```sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
+```
+
+This builds the existing Android app, not a completed Blood rewrite. Termux requires compatible host tools; see [BUILDING.md](BUILDING.md).
