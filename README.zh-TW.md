@@ -159,3 +159,13 @@ GPL 不是「禁止別人使用」。它允許使用、研究、修改、Fork �
 開發過程使用 AI 工具協助架構、程式生成、除錯與文件整理；AI 工具的使用會在 [CONTRIBUTORS.md](CONTRIBUTORS.md) 中透明記錄，但合併進 repository 的程式碼責任仍由人類 maintainer 承擔。
 
 研究過的外部開源專案與授權關係見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+### 一行指令本地建置（實驗分支）
+
+先安裝 JDK 17、Gradle 9.5.0 與相容 Android SDK 工具：
+
+```sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
+```
+
+此指令建置現有 Android App，Blood 重寫尚未完成。Termux 需要相容工具鏈，詳見 [BUILDING.md](BUILDING.md)。
