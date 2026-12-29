@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, 'feat/**' ]
+    branches: [ main, 'feat/**', experimental/blood-rewrite ]
   pull_request:
 
 jobs:
@@ -21,12 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
-      - name: Host tests
-        run: bash scripts/run-host-tests.sh
-      - name: Source checks
-        run: bash scripts/verify-source.sh
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+      - name: Local build entrypoint
+        run: bash scripts/build-local.sh android
       - uses: actions/upload-artifact@v4
         with:
           name: OpenDeSqueeze-debug-apk
