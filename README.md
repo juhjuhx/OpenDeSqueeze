@@ -10,10 +10,28 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue)
+![License](https://img.shields.io/badge/License-MITNC--1.0-blue)
 ![CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/android.yml/badge.svg)
 
 </div>
+
+## Download and quick start
+
+[Download Android v0.1.1 preview](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.1.1) · [All releases](https://github.com/juhjuhx/OpenDeSqueeze/releases) · [CI status](https://github.com/juhjuhx/OpenDeSqueeze/actions)
+
+Install the APK, select photos or videos, choose your lens squeeze factor, check output dimensions and export. Check signing compatibility before upgrading.
+
+### Build locally in one line
+
+Install JDK 17, Gradle 9.5.0, Android SDK 36 / Build Tools 36.0.0, then run in Bash:
+
+```sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
+```
+
+Output: `app/build/outputs/apk/debug/app-debug.apk`. This builds the existing Android app. Installable iOS and desktop builds are not available yet. See [platform build guide](BUILDING.md) and [release checklist](docs/RELEASE-CHECKLIST.md).
+
+
 
 OpenDeSqueeze is a small Android utility for correcting footage shot through anamorphic lenses. It batch-processes photos and videos on-device, without uploading media and without bundling FFmpeg.
 
@@ -211,9 +229,7 @@ Useful reports include phone model, Android version, SoC, source codec, source d
 
 ## License
 
-OpenDeSqueeze is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
-
-GPL does **not** mean “nobody may use this.” It allows use, study, modification, forks, and redistribution under the license terms. If you distribute covered modified versions or binaries, GPLv3 imposes source-code and licensing obligations. In practical terms, do not take GPL-covered OpenDeSqueeze code, distribute a closed-source derivative, and ignore the license.
+Current source is distributed under the custom MITNC-1.0 license, which includes party-specific restrictions. It is not standard MIT or an OSI-approved open-source license. See [LICENSE](LICENSE) for the full terms. Historical releases retain their applicable license terms.
 
 ## Credits and research
 
@@ -223,12 +239,3 @@ OpenDeSqueeze v0.1 is a clean-room implementation built on Android framework API
 
 **Current status:** functional v0.1 Android prototype with successful on-device photo/video transcoding and a working GitHub Actions build pipeline.
 
-### One-line local build (experimental branch)
-
-With JDK 17, Gradle 9.5.0 and compatible Android SDK tools installed:
-
-```sh
-git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
-```
-
-This builds the existing Android app, not a completed Blood rewrite. Termux requires compatible host tools; see [BUILDING.md](BUILDING.md).
