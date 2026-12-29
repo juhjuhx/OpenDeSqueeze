@@ -29,9 +29,7 @@ app/build/outputs/apk/debug/app-debug.apk
 With Android SDK/JDK/Gradle available:
 
 ```bash
-bash scripts/run-host-tests.sh
-bash scripts/verify-source.sh
-gradle :app:assembleDebug
+bash scripts/build-local.sh android
 ```
 
 ## GitHub Actions
@@ -97,9 +95,7 @@ git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
 git checkout experimental/blood-rewrite
 sdkmanager "platforms;android-36" "build-tools;36.0.0"
-bash scripts/run-host-tests.sh
-bash scripts/verify-source.sh
-gradle :app:assembleDebug
+bash scripts/build-local.sh android
 ```
 
 On Windows use PowerShell for Gradle and SDK commands, and Git Bash or WSL for the Bash checks (configure the SDK and Java in the environment where each command runs). The output is app/build/outputs/apk/debug/app-debug.apk. This builds the existing Android application; it does not establish Blood integration. Use a release tag instead of the experimental branch for reproducibility.
@@ -152,3 +148,7 @@ Android core compilation additionally needs a compatible NDK and the workflow's 
 
 Prefer source builds for Linux (including ARM64 mobile Linux), macOS and Windows. Reuse the portable Blood geometry core; keep media decoding/encoding and UI behind platform adapters. A possible desktop backend is system FFmpeg/libav with optional hardware acceleration, subject to licensing and feature validation. This would be separate from the existing Android no-bundled-FFmpeg policy. No native desktop executable, build command or hardware acceleration guarantee is currently available. Desktop work must pass compiler availability, ABI, media parity and platform build tests before being advertised as supported.
 
+
+## Release acceptance
+
+See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoint also accepts `core` for Blood tests and checks. No iOS application build command is available until an app target exists.
