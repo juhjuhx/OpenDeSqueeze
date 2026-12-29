@@ -10,6 +10,24 @@
 
 </div>
 
+## 下載與快速開始
+
+[下載 Android v0.1.1 預覽版](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.1.1) · [所有版本](https://github.com/juhjuhx/OpenDeSqueeze/releases) · [CI 建置狀態](https://github.com/juhjuhx/OpenDeSqueeze/actions)
+
+安裝 APK 後，選取照片或影片、設定鏡頭倍率、確認輸出尺寸，再開始批次匯出。舊版更新前請確認簽章相容。
+
+### 本地一行建置
+
+安裝 JDK 17、Gradle 9.5.0、Android SDK 36 / Build Tools 36.0.0 後，在 Bash 執行：
+
+```sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
+```
+
+輸出：`app/build/outputs/apk/debug/app-debug.apk`。目前建置既有 Android App；iOS 與桌面版尚未提供可安裝產物。詳見 [平台建置指南](BUILDING.md) 與 [發布驗收清單](docs/RELEASE-CHECKLIST.md)。
+
+
+
 OpenDeSqueeze 是一個用途非常集中的 Android 小工具：把變形寬銀幕鏡頭拍出的 squeezed 照片與影片，在手機上直接做幾何校正。
 
 工作流刻意保持簡單：
@@ -132,7 +150,7 @@ v0.1.x 的 HDR 是實驗功能。
 
 目前 Termux／ARM64 Linux 建置仍需相容 SDK 工具，尚未實機驗證。iOS 尚無完整可安裝應用，三個桌面原生版尚未實作。桌面可先依 BUILDING.md 編譯現有 Android APK。
 
-## 開源與 Fork
+## 原始碼與 Fork
 
 歡迎：
 
@@ -144,13 +162,9 @@ v0.1.x 的 HDR 是實驗功能。
 
 請看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-### GPL 要講清楚
+### 授權
 
-這個專案採用 **GNU GPL v3.0**。
-
-GPL 不是「禁止別人使用」。它允許使用、研究、修改、Fork 與再散布，但當你對外散布 GPL 涵蓋的修改版本或 binary 時，需要遵守 GPL 的對應源碼與授權義務。
-
-如果目標是「公開原始碼，但禁止別人使用」，那就不屬於一般 Open Source License 的方向。OpenDeSqueeze 現在選擇的是 GPL copyleft 路線。
+目前原始碼採自訂 MITNC-1.0 授權，包含使用者限制，並非標準 MIT 或 OSI 認可的開源授權。請閱讀 [LICENSE](LICENSE) 完整條款。歷史版本依其發布時的授權處理。
 
 ## Credits
 
@@ -160,12 +174,3 @@ GPL 不是「禁止別人使用」。它允許使用、研究、修改、Fork �
 
 研究過的外部開源專案與授權關係見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-### 一行指令本地建置（實驗分支）
-
-先安裝 JDK 17、Gradle 9.5.0 與相容 Android SDK 工具：
-
-```sh
-git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
-```
-
-此指令建置現有 Android App，Blood 重寫尚未完成。Termux 需要相容工具鏈，詳見 [BUILDING.md](BUILDING.md)。
