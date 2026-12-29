@@ -120,6 +120,18 @@ v0.1.x 的 HDR 是實驗功能。
 - 想直接測：[下載 v0.1.1 Release](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.1.1)。
 - 想自行建置：看 [BUILDING.md](BUILDING.md)。
 
+### 舊版更新與自行編譯
+
+舊版 Android 使用者請先完成匯出並備份資料。新版須維持 applicationId、相容簽章及適當的 versionCode，才可直接覆蓋安裝；目前 Blood 分支尚未通過此升級驗證。遇到簽章不符請勿直接解除安裝。
+
+- [舊版升級與簽章檢查](BUILDING.md#upgrading-an-existing-android-installation)
+- [Android 手機 Termux 本地建置](BUILDING.md#android-phone-termux-experimental)
+- [手機 Linux 本地建置](BUILDING.md#mobile-linux-postmarketos-mobian-ubuntu-touch-and-similar)
+- [iOS 核心與 Xcode 簽章限制](BUILDING.md#blood-core-and-ios)
+- [Linux、macOS、Windows 桌面原生版規劃](BUILDING.md#native-desktop-direction-planned)
+
+目前 Termux／ARM64 Linux 建置仍需相容 SDK 工具，尚未實機驗證。iOS 尚無完整可安裝應用，三個桌面原生版尚未實作。桌面可先依 BUILDING.md 編譯現有 Android APK。
+
 ## 開源與 Fork
 
 歡迎：
