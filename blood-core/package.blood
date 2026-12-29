@@ -1,5 +1,5 @@
 Package {
     name: "desqueeze"
     toolchain: "0.0.26"
-    ffi: Ffi {}
+    ffi: Ffi { symbols: ["ods_output_width", "ods_output_height"] }
 }
