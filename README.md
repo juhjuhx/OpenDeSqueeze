@@ -33,6 +33,68 @@ It is intentionally narrow in scope: **select media → choose the squeeze facto
 - Android foreground media-processing service for long-running jobs.
 - No Internet permission. Media stays on the device.
 
+## Blood Edition — experimental mobile rewrite
+
+The Blood Edition is being developed on the [experimental/blood-rewrite branch](https://github.com/juhjuhx/OpenDeSqueeze/tree/experimental/blood-rewrite). Its goal is to share deterministic desqueeze logic across Android and iOS while retaining platform-native media processing. The existing Android preview remains the installable baseline.
+
+| Capability | Android baseline | Blood Edition |
+| --- | --- | --- |
+| Photo and video batch export | Implemented | Integration pending |
+| Geometry and squeeze presets | Implemented | Shared core under development |
+| Native hardware encoding | MediaCodec | Android integration pending; iOS planned |
+| iOS application | Not part of this Android baseline | Planned |
+| HDR / 10-bit | Experimental | Requires device validation |
+| Distribution | Debug-signed preview | Release gate pending |
+
+### Architecture and responsibilities
+
+```text
+Android application                 iOS application (planned)
+        |                                    |
+       JNI                              Swift / C ABI
+        +---------------+--------------------+
+                        |
+                  Blood shared core
+           Geometry / validation / presets
+                        |
+              Platform-native media paths
+       MediaCodec + OpenGL ES / AVFoundation + Metal
+```
+
+Blood is intended to own portable calculations and export configuration. Native platform adapters remain responsible for media access, decoding, GPU rendering, encoding, muxing, lifecycle and permissions. This boundary avoids assuming that a language rewrite alone improves codec throughput or image quality.
+
+### Output geometry and practical use
+
+For a squeezed source of width W, height H and squeeze factor S, the intended display aspect ratio is W × S / H. Preserve Width targets W × (H / S); Preserve Height targets (W × S) × H. Actual encoded dimensions must satisfy codec alignment and capability constraints.
+
+For mobile anamorphic footage, choose Preserve Width when encoder compatibility matters. Choose Preserve Height when retaining vertical pixel count is more important and the device supports the expanded width. Desqueeze corrects geometry; it cannot recover optical detail that was never captured.
+
+### Continuous integration and distribution
+
+[![Blood mobile core](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/blood-core.yml/badge.svg?branch=experimental%2Fblood-rewrite)](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/blood-core.yml)
+
+The experimental workflow defines two GitHub-hosted jobs:
+
+- Ubuntu: Blood tests, checks and lint; Android ARM64 shared library and C header.
+- macOS: Blood tests and checks; iOS ARM64 device and simulator libraries packaged as an XCFramework.
+
+These are configured build targets, not evidence that compilation has succeeded. See [Actions](https://github.com/juhjuhx/OpenDeSqueeze/actions) for actual results. Core artifacts are not installable applications.
+
+### Release roadmap
+
+- [ ] Verify Blood toolchain availability, pin a reproducible version and validate C ABI on both targets.
+- [ ] Integrate the shared core into the Android application and verify parity with existing exports.
+- [ ] Implement the iOS application, media picker, preview, batch queue and native export.
+- [ ] Validate cancellation, errors, orientation, audio synchronization and codec fallback.
+- [ ] Validate HDR metadata and pixel precision on supported devices before claiming HDR preservation.
+- [ ] Build application packages in GitHub Actions, verify signatures and checksums, and publish release notes and artifacts to [GitHub Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases).
+
+An iOS device-installable build requires appropriate Apple signing and provisioning. No Blood Edition release or performance improvement is claimed here until the relevant checks pass.
+
+### Compatibility reporting
+
+For useful regression reports, include device and OS version, source dimensions and codec, frame rate, squeeze factor, output mode, requested codec, actual output dimensions, and whether audio/HDR metadata was preserved. Include the build version or commit and avoid uploading private footage unless necessary.
+
 ## Geometry
 
 For a 1.33× anamorphic source:
