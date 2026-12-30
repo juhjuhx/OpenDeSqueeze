@@ -170,8 +170,8 @@ jobs:
           test -s blood-core/out/desktop/${{ matrix.library }}
           file desktop/ods-native blood-core/out/desktop/${{ matrix.library }}
           if [[ "$RUNNER_OS" == macOS ]]; then
-            lipo -verify_arch arm64 desktop/ods-native
-            lipo -verify_arch arm64 blood-core/out/desktop/${{ matrix.library }}
+            lipo desktop/ods-native -verify_arch arm64
+            lipo blood-core/out/desktop/${{ matrix.library }} -verify_arch arm64
           fi
       - name: Require real native pixel and codec export tests
         env:
