@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.graphics.ColorSpace;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
@@ -50,7 +51,7 @@ public final class PhotoProcessor {
                     source = upright;
                 }
             }
-            scaled = Bitmap.createScaledBitmap(source, target.width(), target.height(), true);
+            scaled = NativePixelResampler.scale(source, target.width(), target.height(), MAX_DECODE_BYTES);
 
             FormatInfo format = formatInfo(settings.photoFormat);
             String name = OutputNaming.withSuffix(media.displayName, format.extension);
@@ -81,6 +82,8 @@ public final class PhotoProcessor {
         }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        // The Blood pixel engine contract is sRGB byte samples.
+        options.inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB);
         try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) throw new IOException("Unable to open image");
             Bitmap bitmap = BitmapFactory.decodeStream(in, null, options);

@@ -1,0 +1,145 @@
+namespace ods_desktop
+
+priv fn shell(_s: ods.State, mut sh: ui.app.Shell<ui.app.Main, ods.Msg>) {
+    sh.window(ui.app.MAIN, "OpenDeSqueeze", 720.0, 840.0)
+}
+
+priv fn draw(_id: ui.app.Main, s: ods.State, mut v: ui.View<ods.Msg>) {
+    ods.draw(s, mut v)
+}
+
+priv fn update(mut s: ods.State, move msg: ods.Msg, mut _cmds: ui.Cmds<ods.Msg>) {
+    ods.update(mut s, msg)
+}
+
+// Native macOS/Windows picker. The official Linux ui.desktop implementation
+// returns Unsupported; use an explicit external Zenity fallback or CLI.
+priv fn choose(directory: bool) -> Option<Vec<str>> needs { ui.desktop.Host, std.sys.Process }
+    fails { ui.desktop.Error, std.sys.IoError } {
+    if std.os.linux() {
+        let cmd = std.sys.command("zenity")
+        std.sys.arg(mut cmd, "--file-selection")
+        if directory { std.sys.arg(mut cmd, "--directory") }
+        std.sys.arg(mut cmd, if directory { "--title=Choose export directory" } else { "--title=Choose a media file" })
+        let result = std.sys.Process.run_status(cmd)?
+        if result.status is std.sys.Exit.Code { code: 1u8 } { return .None }
+        if !(result.status is std.sys.Exit.Code { code: 0u8 }) {
+            fail ui.desktop.Error.Failed { message: "Zenity picker failed. Install Zenity or use the legacy desktop CLI." }
+        }
+        let value = result.stdout.trim()
+        if value.is_empty() { return .None }
+        return .Some([value.clone()])
+    }
+    ui.desktop.open_files(ui.desktop.OpenFileOptions {
+        title: .Some(if directory { "Choose export directory" } else { "Choose photos or videos" }),
+        can_choose_files: !directory, can_choose_directories: directory,
+        allows_multiple: !directory
+    })?
+}
+
+priv fn output_message(result: std.sys.Output) -> str {
+    if result.status is std.sys.Exit.Code { code: 0u8 } {
+        let line = result.stdout.trim()
+        if line.is_empty() { "Export complete." } else { line.clone() }
+    } else {
+        let line = result.stderr.trim()
+        if line.is_empty() { "Media engine failed." } else { line.clone() }
+    }
+}
+
+priv fn export_command(host: str, library: str, python: str, payload: str, dir: str, sources: Vec<str>) -> std.sys.Command {
+    let command = std.sys.command(python)
+    std.sys.arg(mut command, host)
+    std.sys.arg(mut command, "--payload")
+    std.sys.arg(mut command, payload)
+    std.sys.arg(mut command, "--library")
+    std.sys.arg(mut command, library)
+    std.sys.arg(mut command, "--output")
+    std.sys.arg(mut command, dir)
+    std.sys.arg(mut command, "--")
+    for source in sources { std.sys.arg(mut command, source) }
+    command
+}
+
+// A real child process, polled with bounded waits; it drains both captured
+// streams while processing and consumes/reaps the handle on every path.
+priv fn run_job(mut r: ui.app.Runner<ui.app.Main, ods.Msg>, mut s: ods.State, move command: std.sys.Command) -> str
+    needs { std.sys.Process, ui.WindowHost } {
+    let child = try {
+        std.sys.spawn_io(command, std.sys.SpawnOptions {
+            stdin: .Null, stdout: .Capture, stderr: .Capture,
+            own_group: true, reset_sigpipe: true
+        })?
+    } catch { e => { return "Could not start media host: $e" } }
+    loop {
+        let finished = try { child.wait_within(40_000_000)? } catch {
+            e => { child.abort(); return "Media host interrupted: $e" }
+        }
+        if finished is .Some(_) {
+            return try { output_message(child.close()?) } catch { e => "Media host error: $e" }
+        }
+        r.wake_now()
+        if !r.next(mut s, shell, draw, update) {
+            child.abort()
+            return "Export interrupted because the window closed."
+        }
+    }
+}
+
+priv fn run(host: str, library: str, python: str) -> u8
+    needs { ui.WindowHost, ui.desktop.Host, std.sys.Process } {
+    let runner = ui.app.Runner.open<ui.app.Main, ods.Msg>()
+    defer runner.close()
+    let state = ods.State {}
+    let sources: Vec<str> = []
+    while runner.next(mut state, shell, draw, update) {
+        let cmd = ods.take_command(mut state)
+        if cmd == 1u32 {
+            try {
+                let selected = choose(false)?
+                if move selected is .Some(paths) {
+                    if paths.len() > 0 {
+                        sources = move paths
+                        ods.external(mut state, 101u32, "${sources.len()} local file(s) selected")
+                    } else {
+                        sources.clear()
+                        ods.external(mut state, 101u32, "")
+                    }
+                } else { ods.external(mut state, 102u32, "Picker cancelled.") }
+            } catch {
+                _ => ods.external(mut state, 102u32, "Picker unavailable. On Linux install Zenity, or use desktop/desqueeze.py (video CLI).")
+            }
+            runner.invalidate_all()
+            runner.wake_now()
+        } else if cmd == 2u32 {
+            let payload = ods.export_payload(state)
+            let status = try {
+                let selected = choose(true)?
+                if move selected is .Some(dirs) {
+                    if dirs.len() == 1 {
+                        ods.external(mut state, 102u32, "Exporting through the local Blood pixel engine…")
+                        runner.invalidate_all()
+                        runner.wake_now()
+                        let command = export_command(host, library, python, payload, dirs[0], sources)
+                        run_job(mut runner, mut state, move command)
+                    } else { "Choose one output directory." }
+                } else { "Export cancelled." }
+            } catch { _ => "No output directory selected or picker unavailable." }
+            ods.external(mut state, 102u32, status)
+            ods.external(mut state, 103u32, "0")
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+    }
+    if runner.open_error_count() > 0 { 2u8 } else { 0u8 }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys, ui.desktop.Host.Live } {
+        let host = std.sys.Env.var("ODS_DESKTOP_HOST") ?? ""
+        let library = std.sys.Env.var("ODS_DESKTOP_LIBRARY") ?? ""
+        let python = std.sys.Env.var("ODS_DESKTOP_PYTHON") ?? "python3"
+        if host.is_empty() || library.is_empty() { return 2u8 }
+        run(host, library, python)
+    }
+}

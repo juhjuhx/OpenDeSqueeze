@@ -1,0 +1,209 @@
+name: Blood V2 integrated native preview
+on:
+  push:
+    branches: [experimental/blood-unified-ui]
+permissions:
+  contents: read
+concurrency:
+  group: blood-v2-integrated-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BLOOD_TOOLCHAIN: '0.0.26'
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android toolchain
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sm="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sm"
+          "$sm" --sdk_root="$sdk" "platforms;android-36" "build-tools;36.0.0"
+          test -d "$ANDROID_NDK_LATEST_HOME"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Install pinned Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Host command and alpha boundary tests
+        run: bash scripts/test-blood-android-host.sh
+      - name: Native Blood APK
+        env:
+          ODS_REQUIRE_BLOOD_UI: '1'
+          ODS_REQUIRE_BLOOD_PIXELS: '1'
+          ODS_REQUIRE_BLOOD_ANDROID: '1'
+          ODS_REQUIRE_16K_ANDROID: '1'
+        run: |
+          bash scripts/build-blood-ui-android.sh
+          bash scripts/build-local.sh android
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/OpenDeSqueeze-Android-Blood-native-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs release/OpenDeSqueeze-Android-Blood-native-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 release/OpenDeSqueeze-Android-Blood-native-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging release/OpenDeSqueeze-Android-Blood-native-debug.apk | grep "launchable-activity: name=\x27io.opendesqueeze.MainActivity\x27"
+          find app/build/generated -name BuildConfig.java -exec grep -H -E "BLOOD_UI_DEFAULT = true|REQUIRE_BLOOD_PIXELS = true" {} +
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: release/OpenDeSqueeze-Android-Blood-native-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash ios/blood-host/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install WebAssembly linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+      - name: Install pinned toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/build-blood-web.sh
+      - name: Browser photo export smoke
+        timeout-minutes: 10
+        run: |
+          npm install --prefix "$RUNNER_TEMP/blood-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/blood-browser/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir "$RUNNER_TEMP/blood-web-stage"
+          unzip -q dist/OpenDeSqueeze-Web.zip -d "$RUNNER_TEMP/blood-web-stage"
+          BLOOD_PLAYWRIGHT="$RUNNER_TEMP/blood-browser/node_modules/playwright/index.mjs" node scripts/check-blood-browser.mjs "$RUNNER_TEMP/blood-web-stage"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: dist/OpenDeSqueeze-Web.zip
+          if-no-files-found: error
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-x64
+            library: libdesqueeze.so
+          - runner: macos-14
+            platform: macos-arm64
+            library: libdesqueeze.dylib
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install codec adapter dependencies
+        run: python -m pip install Pillow==11.3.0
+      - name: Linux Blood UI dependencies (v29 renderer)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype6-dev libharfbuzz-dev libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers zenity ffmpeg zip unzip
+          gh release download v29.0.1.1 --repo gfx-rs/wgpu-native --pattern 'wgpu-linux-x86_64-release.zip' --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/wgpu-linux-x86_64-release.zip" -d "$RUNNER_TEMP/wgpu"
+          header="$(find "$RUNNER_TEMP/wgpu" -name webgpu.h -print -quit)"
+          native_header="$(find "$RUNNER_TEMP/wgpu" -name wgpu.h -print -quit)"
+          lib="$(find "$RUNNER_TEMP/wgpu" -name libwgpu_native.so -print -quit)"
+          test -f "$header" && test -f "$native_header" && test -f "$lib"
+          sudo install -D "$header" /usr/local/include/webgpu/webgpu.h
+          sudo install -D "$native_header" /usr/local/include/webgpu/wgpu.h
+          sudo install -D "$lib" /usr/local/lib/libwgpu_native.so
+          sudo ldconfig
+          echo 'BLOOD_CC=clang-19' >> "$GITHUB_ENV"
+      - name: macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          brew install ffmpeg
+          xcodebuild -version
+      - name: Install pinned Blood toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          echo 'BLOOD_TOOLCHAIN=0.0.26' >> "$GITHUB_ENV"
+          echo 'BLOOD_CPU=generic' >> "$GITHUB_ENV"
+      - name: Build actual native executable and Blood library
+        env:
+          BLOOD_TOOLCHAIN_AUTO: "1"
+        run: |
+          blood --version | tee blood-version.txt
+          grep -F '0.0.26' blood-version.txt
+          bash scripts/build-blood-desktop-ui.sh --build-only
+          test -s desktop/ods-native
+          test -s blood-core/out/desktop/${{ matrix.library }}
+          file desktop/ods-native blood-core/out/desktop/${{ matrix.library }}
+      - name: Require real native pixel and codec export tests
+        env:
+          ODS_TEST_NATIVE_MEDIA: "1"
+        run: |
+          python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+      - name: Assemble candidate (physical GUI runtime unverified)
+        run: |
+          name="OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}"
+          mkdir -p "dist/$name"
+          cp desktop/ods-native blood-core/out/desktop/${{ matrix.library }} desktop/media_host.py desktop/desqueeze.py desktop/BLOOD_NATIVE.md desktop/launch-native.sh LICENSE "dist/$name/"
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.26/LICENSE -o "dist/$name/LICENSE-Blood-MIT.txt"
+          chmod +x "dist/$name/ods-native" "dist/$name/launch-native.sh"
+          printf 'sha=%s\nplatform=%s\nBlood=0.0.26\nGUI_RUNTIME=NOT_EXECUTED\nPillow/FFmpeg/wgpu-native/system libraries: external runtime prerequisites, not redistributed.\n' "$GITHUB_SHA" "${{ matrix.platform }}" > "dist/$name/BUILD-RECEIPT.txt"
+          (cd dist && zip -qr "$name.zip" "$name" && unzip -t "$name.zip")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-desktop-${{ matrix.platform }}
+          path: dist/OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}.zip
+          if-no-files-found: error
+  publish:
+    needs: [android, ios, web, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - run: python3 scripts/blood-v2-release-inventory.py
+      - name: Immutable same SHA preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="preview-bloodv2-${GITHUB_SHA}"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 1; fi
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "OpenDeSqueeze Blood V2 preview ${GITHUB_SHA:0:7}" --notes "Real shared Blood UI and pixel core; Android debug ARM64, iOS unsigned, Web WASM ZIP. Desktop Linux/macOS native candidates with separately required runtime libraries; upstream renderer/device/signing/HDR and commercial acceptance are separate. See docs/BLOOD_V2.md for exact platform boundaries. Prior preview preserved."
