@@ -91,12 +91,28 @@ blood-desktop)
   )
   echo "Blood desktop geometry library: blood-core/out/desktop/$library"
   ;;
+blood-wasm)
+  command -v blood >/dev/null || { echo 'Blood compiler required' >&2; exit 1; }
+  command -v clang >/dev/null || { echo 'Clang with wasm32 support required' >&2; exit 1; }
+  command -v wasm-ld >/dev/null || { echo 'wasm-ld required' >&2; exit 1; }
+  (
+    cd blood-core
+    blood test
+    blood check
+    blood lint
+    mkdir -p out/wasm
+    blood build desqueeze --target wasm32-unknown --emit cdylib -o out/wasm/desqueeze.wasm
+    test -s out/wasm/desqueeze.wasm
+  )
+  echo 'Blood WebAssembly geometry module: blood-core/out/wasm/desqueeze.wasm'
+  ;;
 help|-h|--help)
-  echo 'Targets: android, web, core, blood-android, blood-ios, blood-desktop'
+  echo 'Targets: android, web, core, blood-android, blood-ios, blood-desktop, blood-wasm'
   echo 'web: Node.js 22 + Python 3 -> dist/OpenDeSqueeze-Web.zip'
   echo 'android: JDK 17 + Gradle 9.5 + Android SDK 36 -> debug APK'
   echo 'core: Blood geometry checks; blood-android: NDK; blood-ios: macOS/Xcode'
   echo 'blood-desktop: native Blood geometry library (Linux x64/ARM64 or macOS ARM64)'
+  echo 'blood-wasm: WebAssembly geometry module (Blood + clang/wasm-ld)'
   echo 'No installable iOS app or native desktop app is built by these commands.'
   ;;
 *) echo "Unsupported target: $target; use help" >&2; exit 2;;
