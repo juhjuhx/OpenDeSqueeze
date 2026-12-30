@@ -7,6 +7,32 @@
 
 使用變形鏡頭拍攝後，選擇倍率、保持寬度或高度並匯出新檔案，無需將媒體上傳到伺服器。V2 的共用畫面、狀態、畫幅及有邊界檢查的 RGB/RGBA 像素重採樣以 Blood 實作；選檔、影音解碼與編碼仍由各平台原生 API 負責。
 
+## 介面與實際工作流程
+
+![Blood 共用操作介面示意圖](docs/assets/shared-ui-control-map.svg)
+
+*依原始碼實際操作元件繪製，並非真實截圖或即時照片預覽。* 支援的各平台共用以下五區：
+
+1. **Source media（來源）**：選擇／替換媒體，顯示選檔摘要，依主機能力批量匯出。
+2. **Lens factor（鏡頭倍率）**：1.25×、1.33×、1.50×、1.55×、1.80×、2.00× 預設，及 1.01–3.00× 自訂滑桿。
+3. **Photo output（照片）**：JPEG、PNG、WebP，80–100% 品質；依平台實際格式能力。
+4. **Video output（影片）**：Auto、H.264、HEVC、AV1，4–100Mbps；保留音軌預設開啟、HDR 預設關閉，不支援設定時明確拒絕。
+5. **STATUS / Export（狀態／匯出）**：先選檔才可匯出，工作中鎖定控制，確認成功／失敗數與新檔。
+
+![直幅 1.33 倍保持高度或寬度的幾何示意](docs/assets/desqueeze-geometry.svg)
+
+還原變形鏡頭壓縮的水平比例，不是換成任意電影畫面，不會增加原始拍攝細節。核心將尺寸向下對齊偶數。以 4000 × 6000 照片為例，1.33× + 保持高度預期 **5320 × 6000**，保持寬度預期 **4000 × 4510**。此為運算示例，不等於各平台實機都已驗證。
+
+### 照片示例
+
+選擇備份的 4000 × 6000 直幅照片 → **1.33×** → 打開 **Preserve height** → JPEG 95%（透明素材選受支援的 PNG）→ **Export selected media**。新檔檢查 5320 × 6000、方向及物體比例。實際 Web Chromium smoke 已透過合成圖、系統選檔器、Blood UI 點擊並下載 JPEG。[完整照片指南與證據](docs/USER_GUIDE.md#3-walkthrough-portrait-jpeg--直幅照片)。
+
+### 影片示例
+
+選擇含音軌的短 1920 × 1080 SDR 8-bit CFR 測試片 → **1.33×**、Preserve height 關閉（保持寬度）→ 預期 1920 × 812 → H.264/16Mbps 或 Auto、音軌 ON、HDR OFF → 匯出。核對長度、尺寸、播放及音畫同步。**iOS 僅接受 Auto、預設 16 控制值（由平台決定實際位元率）、音軌 ON、SDR**。Web 需 WebCodecs/CDN；桌面原生 SDR 路徑拒絕 HDR／VFR／高 bit depth，不可假稱示例就是裝置支援。
+
+Android 匯出至 Pictures/OpenDeSqueeze 或 Movies/OpenDeSqueeze；Web 表單下方提供下載連結；iOS 以系統分享結果儲存；桌面原生版選擇匯出資料夾。[圖解手冊：照片、影片、倍率、檔案位置與限制](docs/USER_GUIDE.md)。
+
 ## 下載與安裝
 
 到 [GitHub Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases) 選最新版 **Blood V2 發行候選**（`v0.2.0-rc.*`）與同一版本的 `manifest.json`、`SHA256SUMS`。既有驗過的版本：[Blood V2 b2d2a68](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70)。版本化 RC 由同一份原始碼於 GitHub 建置；綠色 CI 不代表真機、商業驗收已過。
@@ -55,7 +81,7 @@ Windows 改用 `py -3 -m http.server 8765 --bind 127.0.0.1 --directory <解壓�
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach <release-tag>  # 從 Releases 選擇已存在的 tag，開發 main 時略過
+git switch --detach preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70  # 已知 tag 範例，開發 main 時略過
 ```
 
 先安裝 [Blood 0.0.26](https://blood-lang.org/) 與目標平台相依工具。詳細設定、命令、驗證與輸出路徑請見 [BUILDING.md（含中文指南）](BUILDING.md)。
@@ -70,6 +96,160 @@ git switch --detach <release-tag>  # 從 Releases 選擇已存在的 tag，開�
 | Windows 幾何 DLL（實驗） | `pwsh ./scripts/build-local.ps1 blood-desktop` | `blood-core/out/desktop/desqueeze.dll`，非原生 GUI |
 
 Windows 可直接使用已驗證的 Web ZIP。簡易 `build-local.sh web` 或 `build-local.ps1 web` 是保留的舊版 PWA，**不是** Blood V2 WASM UI。原生 Windows、Termux、Linux ARM64 需額外驗證。
+
+### 可直接複製的完整編譯指令
+
+下方直接列出整合 GitHub Actions 所使用的建置路徑；按目標安裝必要工具。更多環境差異與錯誤復原請參考 [BUILDING.md](BUILDING.md)。
+
+<details>
+<summary><b>0 · 共用原始碼與 Blood 0.0.26</b></summary>
+
+Linux/macOS 需 Git、Bash、Python 3。下方已知預覽 tag 是可重現的範例；可將變數換成 Releases 中實際存在的更新 RC。
+
+```sh
+git clone https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+TAG=preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70
+git switch --detach "$TAG"  # 開發 main 時略過
+curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
+# 確認官方安裝腳本內容後再執行。
+sh /tmp/blood-install.sh
+export PATH="$HOME/.blood/bin:$PATH" BLOOD_TOOLCHAIN=0.0.26
+blood toolchain install 0.0.26
+blood --version
+bash scripts/build-local.sh core
+git rev-parse HEAD
+```
+
+</details>
+<details>
+<summary><b>1 · Android ARM64 原生 APK（Linux 桌面工具鏈）</b></summary>
+
+安裝 JDK 17、Gradle 9.5.0（無 wrapper）、Android SDK CLI、API 36 + Build Tools 36.0.0、相容 NDK、Git、Bash、curl、zip/unzip、Blood 0.0.26。先將 SDK/NDK 路徑改成實際安裝路徑，原生 UI 需 API 28+。
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk" # 若不同請修改
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/REPLACE_WITH_INSTALLED_REVISION"
+# 確認 sdkmanager 在 PATH 中。
+sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
+java -version
+gradle --version
+bash scripts/test-blood-android-host.sh
+bash scripts/build-blood-ui-android.sh
+ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android
+APK=app/build/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+unzip -l "$APK" | grep 'lib/arm64-v8a/'
+```
+
+**產物：** `app/build/outputs/apk/debug/app-debug.apk`，含四個 ARM64 Blood 函式庫；debug 簽章，不可為了覆蓋不相容簽章而解除安裝舊版。
+
+</details>
+<details>
+<summary><b>2 · iOS ARM64 開發者 IPA（Apple Silicon macOS/Xcode）</b></summary>
+
+安裝 Xcode 與 iPhoneOS SDK、Python 3、Git、Bash、zip/unzip、指定 Blood 版本。目標 iOS 17.4+。
+
+```sh
+xcodebuild -version
+xcrun --sdk iphoneos --show-sdk-path
+bash ios/blood-host/build.sh
+unzip -t dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+shasum -a 256 dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+```
+
+**產物：** `dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa`。未簽章，必須 Apple 簽章與 provisioning，不可直接安裝。
+
+</details>
+<details>
+<summary><b>3 · Web Blood V2 WASM App（Linux/macOS）</b></summary>
+
+安裝 Node.js 22、Python 3、Git、Bash、Clang wasm32、wasm-ld、unzip、Blood 0.0.26（Ubuntu：`sudo apt-get install clang lld`；macOS 使用相容 Clang/LLD）。務必用 V2 腳本，不要使用舊 PWA target。
+
+```sh
+node --version
+clang --version
+wasm-ld --version
+bash scripts/build-blood-web.sh
+unzip -t dist/OpenDeSqueeze-Web.zip
+STAGE="$(mktemp -d)"
+unzip -q dist/OpenDeSqueeze-Web.zip -d "$STAGE"
+python3 -m http.server 8765 --bind 127.0.0.1 --directory "$STAGE"
+```
+
+開啟 http://127.0.0.1:8765。**產物：** `dist/OpenDeSqueeze-Web.zip`，含 `surface.wasm` 與 `desqueeze.wasm`。
+
+</details>
+<details>
+<summary><b>4 · macOS ARM64 原生桌面候選</b></summary>
+
+需要 Xcode CLT 16.3+、Git、Python 3.12、Pillow 11.3.0、FFmpeg/ffprobe、Blood 0.0.26。
+
+```sh
+brew install ffmpeg
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+file desktop/ods-native blood-core/out/desktop/libdesqueeze.dylib
+lipo desktop/ods-native -verify_arch arm64
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+**產物：** `desktop/ods-native`、`blood-core/out/desktop/libdesqueeze.dylib`。原生視窗／實機另待驗，下載 ZIP 以 `bash launch-native.sh` 啟動。
+
+</details>
+<details>
+<summary><b>5 · Linux x86-64 原生桌面候選（Ubuntu 24.04 CI 配置）</b></summary>
+
+安裝 Git、Bash、Python 3.12、venv、Pillow、ffmpeg、Blood 0.0.26。需官方 wgpu-native v29.0.1.1，先確認封裝與系統級安裝內容；架構必須對應。
+
+```sh
+sudo apt-get update
+sudo apt-get install -y clang-19 lld-19 libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype6-dev libharfbuzz-dev libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers zenity ffmpeg zip unzip
+WGPU_TMP="$(mktemp -d)"
+curl -fL https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o "$WGPU_TMP/wgpu.zip"
+unzip -q "$WGPU_TMP/wgpu.zip" -d "$WGPU_TMP/runtime"
+sudo install -D "$(find "$WGPU_TMP/runtime" -name webgpu.h -type f -print -quit)" /usr/local/include/webgpu/webgpu.h
+sudo install -D "$(find "$WGPU_TMP/runtime" -name wgpu.h -type f -print -quit)" /usr/local/include/webgpu/wgpu.h
+sudo install -D "$(find "$WGPU_TMP/runtime" -name libwgpu_native.so -type f -print -quit)" /usr/local/lib/libwgpu_native.so
+sudo ldconfig
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CC=clang-19 BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+file desktop/ods-native blood-core/out/desktop/libdesqueeze.so
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+**產物：** `desktop/ods-native`、`blood-core/out/desktop/libdesqueeze.so`；圖形視窗與選檔仍待實機驗證。Linux Zenity 目前單次選一檔。
+
+</details>
+<details>
+<summary><b>6 · Windows x64 實驗性幾何 CLI（非原生 Blood GUI）</b></summary>
+
+需要官方 Blood 0.0.26 相容 Windows 工具鏈（依 Blood 要求的 Clang/MSVC linker）、Git、Python 3、FFmpeg、PowerShell 7。建議先使用已封裝的 Web V2；Windows 原生工具鏈及 runtime 尚未驗證。
+
+```powershell
+git clone https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+$env:BLOOD_TOOLCHAIN = "0.0.26"
+blood --version
+.\scripts\build-local.ps1 blood-desktop
+Get-FileHash -Algorithm SHA256 blood-core/out/desktop/desqueeze.dll
+python desktop/desqueeze.py --help
+# 使用備份 SDR 素材與全新的輸出路徑：
+python desktop/desqueeze.py input.mp4 output.mp4 --library blood-core/out/desktop/desqueeze.dll --factor 1330 --preserve-height
+```
+
+**產物：** `blood-core/out/desktop/desqueeze.dll`，僅幾何 CLI。Linux ARM64／Termux 有條件使用，RC 未有 Windows／Linux ARM64 原生安裝包。
+
+</details>
 
 ## 架構、驗證與限制
 
