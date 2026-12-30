@@ -2,6 +2,8 @@ import ctypes
 from pathlib import Path
 import os
 import sys
+import json
+import subprocess
 import tempfile
 import unittest
 
@@ -62,3 +64,24 @@ class NativeCoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 export_batch([source], root, opts, LIB)
             self.assertEqual(output.read_bytes(), original)
+
+    def test_cfr_video_exports_real_frames_and_audio(self):
+        from media_host import video_rate_and_stream
+        opts = Options.parse(DEFAULT)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "sample.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y",
+                "-f", "lavfi", "-i", "testsrc2=size=64x48:rate=10:duration=1",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(source)],
+                check=True)
+            self.assertEqual(export_batch([source], root, opts, LIB), 1)
+            output = root / "sample-desqueezed.mp4"
+            stream, rate, count = video_rate_and_stream(output)
+            self.assertEqual((stream["width"], stream["height"]), (128, 48))
+            self.assertEqual(rate, 10)
+            self.assertEqual(count, 10)
+            audio = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams",
+                "a:0", "-show_entries", "stream=codec_name", "-of", "json", str(output)]))
+            self.assertEqual(audio["streams"][0]["codec_name"], "aac")
