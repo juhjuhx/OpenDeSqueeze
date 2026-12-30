@@ -4,7 +4,7 @@ Package {
     caps: []
     deps: [
         Dep { name: "ods", source: .Path { path: ".." }, allow_ffi: true },
-        Dep { name: "ui", source: .Blood, allow_ffi: true },
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
         Dep { name: "ui.web", source: .Blood, allow_ffi: true }
     ]
     ffi: Ffi { symbols: ["open_surface", "close_surface", "step_surface", "read_surface_*", "edit_surface", "ods_*"] }
