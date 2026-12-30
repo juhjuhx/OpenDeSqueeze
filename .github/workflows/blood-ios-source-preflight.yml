@@ -1,0 +1,43 @@
+name: iOS Blood source preflight (Linux)
+on:
+  push:
+    branches: [blood-v2/ios-blood-check]
+permissions:
+  contents: read
+concurrency:
+  group: blood-ios-check
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BLOOD_TOOLCHAIN: '0.0.26'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact Blood toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Stage precisely the native gate workspace and check Blood source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("ios/blood-host/build.sh").read_text()
+          prefix = 'test "$(uname -s)" = Darwin\n'
+          assert s.count(prefix) == 1
+          s = s.replace(prefix, "", 1)
+          # Remove only the UIKit/Metal upstream checkout/patch; preserve workspace staging.
+          start = s.index('upstream="$work/blood"')
+          end = s.index('mkdir "$work/blood-ui" "$work/ods_ios"')
+          s = s[:start] + s[end:]
+          # Do not link cross-target Apple objects: only compiler source checking.
+          start = s.index("  blood build ods_ios ")
+          end = s.index('\n)', start)
+          s = s[:start] + "  blood check" + s[end:s.index('sdk="$(xcrun ')]
+          Path("ios/blood-host/preflight-generated.sh").write_text(s)
+          PY
+          bash -n ios/blood-host/preflight-generated.sh
+          bash ios/blood-host/preflight-generated.sh
