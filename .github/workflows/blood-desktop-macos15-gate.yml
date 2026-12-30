@@ -1,0 +1,58 @@
+name: Blood v2 desktop macOS 15 arm64 gate
+on:
+  push:
+    branches: [blood-v2/desktop-macos15-gate]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify Apple Silicon and install codecs
+        run: |
+          test "$(uname -m)" = arm64
+          brew install ffmpeg
+          python -m pip install Pillow==11.3.0
+          xcodebuild -version
+      - name: Install pinned Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          echo 'BLOOD_TOOLCHAIN=0.0.26' >> "$GITHUB_ENV"
+          echo 'BLOOD_CPU=generic' >> "$GITHUB_ENV"
+      - name: Build native executable and pixel library
+        env:
+          BLOOD_TOOLCHAIN_AUTO: "1"
+        run: |
+          blood --version | tee blood-version.txt
+          grep -F '0.0.26' blood-version.txt
+          bash scripts/build-blood-desktop-ui.sh --build-only
+          test -s desktop/ods-native
+          test -s blood-core/out/desktop/libdesqueeze.dylib
+          file desktop/ods-native blood-core/out/desktop/libdesqueeze.dylib
+          lipo -archs desktop/ods-native | grep -w arm64
+      - name: Required native media and FFmpeg tests
+        env:
+          ODS_TEST_NATIVE_MEDIA: "1"
+        run: python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+      - name: Package macOS ARM64 candidate
+        run: |
+          name="OpenDeSqueeze-Blood-v2-desktop-macos-arm64"
+          mkdir -p "dist/$name"
+          cp desktop/ods-native blood-core/out/desktop/libdesqueeze.dylib desktop/media_host.py desktop/desqueeze.py desktop/BLOOD_NATIVE.md desktop/launch-native.sh LICENSE "dist/$name/"
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.26/LICENSE -o "dist/$name/LICENSE-Blood-MIT.txt"
+          chmod +x "dist/$name/ods-native" "dist/$name/launch-native.sh"
+          printf 'sha=%s\nplatform=macos-arm64\nrunner=macos-15\nBlood=0.0.26\nGUI_RUNTIME=NOT_EXECUTED\nPillow/FFmpeg/system libraries: external runtime prerequisites, not redistributed.\n' "$GITHUB_SHA" > "dist/$name/BUILD-RECEIPT.txt"
+          (cd dist && zip -qr "$name.zip" "$name" && unzip -t "$name.zip")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDeSqueeze-Blood-v2-desktop-macos-arm64
+          path: dist/OpenDeSqueeze-Blood-v2-desktop-macos-arm64.zip
+          if-no-files-found: error
