@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const bytes = await readFile(process.argv[2] || 'blood-core/out/wasm/desqueeze.wasm');
+const { instance } = await WebAssembly.instantiate(bytes, {});
+const { ods_output_width: width, ods_output_height: height } = instance.exports;
+assert.equal(width(3840n,1330n,0),3840n);
+assert.equal(height(2160n,1330n,0),1624n);
+assert.equal(width(1920n,2000n,1),3840n);
+assert.equal(height(1080n,2000n,1),1080n);
+assert.equal(width(0n,1330n,0),0n);
+console.log('Blood WASM ABI checks passed');

@@ -21,6 +21,10 @@ jobs:
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - name: Compile Blood geometry to WebAssembly
         run: bash scripts/build-local.sh blood-wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-blood-wasm.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: blood-web-geometry-wasm
