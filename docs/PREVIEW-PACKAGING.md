@@ -1,0 +1,3 @@
+# Preview packaging
+
+The unified preview workflow packages Web and desktop frontends from one commit and emits SHA256SUMS and manifest.json. Unix archives include the Blood library; the Windows executable frontend requires a separately built compatible Blood DLL. FFmpeg and ffprobe remain external runtime dependencies. The macOS DMG contains portable Python sources and the library, not a signed .app. Linux ARM64 is a portable archive, not an AppImage or mobile distribution package. No iOS IPA or complete Blood media pipeline is claimed. The workflow uploads Actions artifacts and does not publish a public release.
