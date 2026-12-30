@@ -22,8 +22,8 @@ priv fn choose(directory: bool) -> Option<Vec<str>> needs { ui.desktop.Host, std
         if directory { std.sys.arg(mut cmd, "--directory") }
         std.sys.arg(mut cmd, if directory { "--title=Choose export directory" } else { "--title=Choose a media file" })
         let result = std.sys.Process.run_status(cmd)?
-        if result.status == std.sys.Exit.Code { code: 1u8 } { return .None }
-        if result.status != std.sys.Exit.Code { code: 0u8 } {
+        if result.status is std.sys.Exit.Code { code: 1u8 } { return .None }
+        if !(result.status is std.sys.Exit.Code { code: 0u8 }) {
             fail ui.desktop.Error.Failed { message: "Zenity picker failed. Install Zenity or use the legacy desktop CLI." }
         }
         let value = result.stdout.trim()
@@ -38,7 +38,7 @@ priv fn choose(directory: bool) -> Option<Vec<str>> needs { ui.desktop.Host, std
 }
 
 priv fn output_message(result: std.sys.Output) -> str {
-    if result.status == std.sys.Exit.Code { code: 0u8 } {
+    if result.status is std.sys.Exit.Code { code: 0u8 } {
         let line = result.stdout.trim()
         if line.is_empty() { "Export complete." } else { line.clone() }
     } else {
