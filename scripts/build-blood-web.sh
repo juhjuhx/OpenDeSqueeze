@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v blood >/dev/null
+export BLOOD_TOOLCHAIN=0.0.26
+blood --version
 command -v node >/dev/null
 command -v python3 >/dev/null
 stage="$(mktemp -d)"
@@ -20,8 +22,8 @@ for name in abi editor host render trap window; do cp "$upstream/pkg/ui/web/js/$
 shader="$(find "$upstream/pkg" -name 'ui.wgsl' -type f -print -quit)"
 if [[ -n "$shader" ]]; then cp "$shader" "$stage/runtime/ui.wgsl"; fi
 python3 scripts/patch-blood-web-host.py "$stage/runtime"
-(cd blood-ui && blood check && blood test)
-(cd blood-ui/web && blood build ods.web --target wasm32-unknown-unknown --emit cdylib -o "$stage/surface.wasm")
+(cd blood-ui && blood pkg lock && blood check && blood test)
+(cd blood-ui/web && blood pkg lock && blood build ods.web --target wasm32-unknown-unknown --emit cdylib -o "$stage/surface.wasm")
 bash scripts/build-local.sh blood-wasm
 cp blood-core/out/wasm/desqueeze.wasm "$stage/desqueeze.wasm"
 cp web/blood/sw.js "$stage/sw.js"
