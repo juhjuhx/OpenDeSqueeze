@@ -13,6 +13,7 @@ Run these commands from the repository root. **Targets are truthful about their 
 | `blood-android` | Compatible host and NDK | Blood 0.0.26, `ANDROID_NDK_HOME` | `blood-core/out/android/libdesqueeze.so` plus header |
 | `blood-ios` | macOS | Xcode and Blood 0.0.26 | `blood-core/out/Desqueeze.xcframework` |
 | `blood-desktop` | Linux x86-64/ARM64, macOS ARM64, experimental Windows x64 | Blood 0.0.26, Clang or MSVC platform linker | Native geometry `.so` / `.dylib` / `.dll`; no app |
+| `blood-wasm` | Compatible Linux/macOS/Windows host | Blood 0.0.26, Clang wasm32, `wasm-ld` | `blood-core/out/wasm/desqueeze.wasm` (not yet connected to Web UI) |
 
 One-line Bash build after installing prerequisites:
 
@@ -20,7 +21,7 @@ One-line Bash build after installing prerequisites:
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
 ~~~
 
-Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`, or `blood-desktop` for native geometry libraries. See `bash scripts/build-local.sh help`.
+Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`, or `blood-desktop` for native geometry libraries, or `blood-wasm` for a standalone geometry module. See `bash scripts/build-local.sh help`.
 
 Windows PowerShell 7:
 
