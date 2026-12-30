@@ -1,0 +1,73 @@
+name: Mobile and Web release preview
+on:
+  push:
+    branches: [experimental/blood-rewrite]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: bash scripts/build-local.sh android
+      - run: |
+          mkdir -p release
+          find . -path '*/build/outputs/apk/*' -name '*.apk' -exec cp {} release/ \;
+          test -n "$(find release -name '*.apk' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: release/*.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/build-ios-preview.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: dist/*.ipa
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/build-local.sh web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: dist/OpenDeSqueeze-Web.zip
+          if-no-files-found: error
+  publish:
+    needs: [android, ios, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - run: python3 scripts/release-manifest.py
+      - name: Publish immutable commit-specific prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="preview-${GITHUB_SHA}"
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "OpenDeSqueeze preview ${GITHUB_SHA:0:7}" --notes "Android APK, unsigned iOS photo preview, Web PWA. Desktop platforms build from source. See README and SHA256SUMS."
