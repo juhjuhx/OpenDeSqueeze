@@ -1,0 +1,88 @@
+name: Blood v2 native desktop gate
+on:
+  push:
+    branches: [blood-v2/desktop-native-gate]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-x64
+            library: libdesqueeze.so
+          - runner: macos-14
+            platform: macos-arm64
+            library: libdesqueeze.dylib
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install codec adapter dependencies
+        run: python -m pip install Pillow==11.3.0
+      - name: Linux Blood UI dependencies (v29 renderer)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype6-dev libharfbuzz-dev libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers zenity ffmpeg zip unzip
+          gh release download v29.0.1.1 --repo gfx-rs/wgpu-native --pattern 'wgpu-linux-x86_64-release.zip' --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/wgpu-linux-x86_64-release.zip" -d "$RUNNER_TEMP/wgpu"
+          header="$(find "$RUNNER_TEMP/wgpu" -name webgpu.h -print -quit)"
+          native_header="$(find "$RUNNER_TEMP/wgpu" -name wgpu.h -print -quit)"
+          lib="$(find "$RUNNER_TEMP/wgpu" -name libwgpu_native.so -print -quit)"
+          test -f "$header" && test -f "$native_header" && test -f "$lib"
+          sudo install -D "$header" /usr/local/include/webgpu/webgpu.h
+          sudo install -D "$native_header" /usr/local/include/webgpu/wgpu.h
+          sudo install -D "$lib" /usr/local/lib/libwgpu_native.so
+          sudo ldconfig
+          echo 'BLOOD_CC=clang-19' >> "$GITHUB_ENV"
+      - name: macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          brew install ffmpeg
+          xcodebuild -version
+      - name: Install pinned Blood toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          echo 'BLOOD_TOOLCHAIN=0.0.26' >> "$GITHUB_ENV"
+          echo 'BLOOD_CPU=generic' >> "$GITHUB_ENV"
+      - name: Build actual native executable and Blood library
+        env:
+          BLOOD_TOOLCHAIN_AUTO: "1"
+        run: |
+          blood --version | tee blood-version.txt
+          grep -F '0.0.26' blood-version.txt
+          bash scripts/build-blood-desktop-ui.sh --build-only
+          test -s desktop/ods-native
+          test -s blood-core/out/desktop/${{ matrix.library }}
+          file desktop/ods-native blood-core/out/desktop/${{ matrix.library }}
+      - name: Require real native pixel and codec export tests
+        env:
+          ODS_TEST_NATIVE_MEDIA: "1"
+        run: |
+          python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+      - name: Assemble candidate (physical GUI runtime unverified)
+        run: |
+          name="OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}"
+          mkdir -p "dist/$name"
+          cp desktop/ods-native blood-core/out/desktop/${{ matrix.library }} desktop/media_host.py desktop/desqueeze.py desktop/BLOOD_NATIVE.md desktop/launch-native.sh LICENSE "dist/$name/"
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.26/LICENSE -o "dist/$name/LICENSE-Blood-MIT.txt"
+          chmod +x "dist/$name/ods-native" "dist/$name/launch-native.sh"
+          printf 'sha=%s\nplatform=%s\nBlood=0.0.26\nGUI_RUNTIME=NOT_EXECUTED\nPillow/FFmpeg/wgpu-native/system libraries: external runtime prerequisites, not redistributed.\n' "$GITHUB_SHA" "${{ matrix.platform }}" > "dist/$name/BUILD-RECEIPT.txt"
+          (cd dist && zip -qr "$name.zip" "$name" && unzip -t "$name.zip")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}
+          path: dist/OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}.zip
+          if-no-files-found: error
