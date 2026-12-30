@@ -276,3 +276,26 @@ OpenDeSqueeze v0.1 is a clean-room implementation built on Android framework API
 
 A Blood-backed FFmpeg converter is available in [desktop/](desktop/README.md). Linux CI exercises a real video conversion. Native GUI and installers remain pending.
 
+
+
+## Distribution and local builds
+
+[Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases) · [CI artifacts](https://github.com/juhjuhx/OpenDeSqueeze/actions) · [iOS build guide](ios/README.md) · [Desktop guide](desktop/README.md)
+
+Desktop platforms are source-first. Clone the preview branch:
+
+```sh
+git clone --branch experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+blood toolchain install 0.0.26
+```
+
+Linux/macOS: install Python 3 with Tk, FFmpeg and Blood, then run `bash scripts/build-local.sh blood-desktop` and `python3 desktop/gui.py`. Select the generated library under blood-core/out/desktop in the GUI.
+
+Windows: install Python with Tk, FFmpeg and a compatible Blood toolchain, then run `pwsh -File scripts/build-local.ps1 blood-desktop` and `python desktop/gui.py`. Select the generated DLL. Windows native toolchain support is experimental.
+
+iOS: on Apple Silicon with Xcode, run `bash scripts/build-ios-preview.sh`. The unsigned IPA requires signing; this preview handles photos only.
+
+Web: run `bash scripts/build-local.sh web` with Node 22 and Python 3. Extract the ZIP and serve it using `python3 -m http.server 8000` from the extracted directory.
+
+Only assets actually published on the Releases page are release downloads. CI artifacts are separate and may expire.

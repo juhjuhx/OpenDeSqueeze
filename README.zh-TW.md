@@ -204,3 +204,24 @@ v0.1.x 的 HDR 是實驗功能。
 
 [桌面轉檔工具](desktop/README.md) 使用 Blood C ABI 計算尺寸，透過 FFmpeg 輸出影片。Linux CI 包含實際轉檔測試；原生 GUI 與安裝包尚未完成。
 
+
+
+## 發布與本地編譯
+
+[正式下載](https://github.com/juhjuhx/OpenDeSqueeze/releases) · [CI 產物](https://github.com/juhjuhx/OpenDeSqueeze/actions) · [iOS 編譯](ios/README.md) · [桌面端說明](desktop/README.md)
+
+```sh
+git clone --branch experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+blood toolchain install 0.0.26
+```
+
+| 平台 | 本地指令 |
+|---|---|
+| Linux / ARM64 / macOS | `bash scripts/build-local.sh blood-desktop` |
+| Windows | `pwsh -File scripts/build-local.ps1 blood-desktop` |
+| iOS | `bash scripts/build-ios-preview.sh` |
+| Web | `bash scripts/build-local.sh web` |
+| Android | `bash scripts/build-local.sh android` |
+
+桌面端需 Python 3、Tk、FFmpeg 與相容 Blood 工具鏈。執行 `python desktop/gui.py`，選擇 blood-core/out/desktop 內的原生函式庫。Windows 工具鏈仍屬實驗性；Mobile Linux 需自行確認 Tk 與 FFmpeg 套件相容性。iOS IPA 未簽章，目前支援照片。正式下載以 Releases 實際存在的資產為準。
