@@ -21,7 +21,9 @@ public final class BloodHostProtocolTest {
         invalid("1000\t1\tJPEG\t95\tAUTO\t40\t1\t0");
         invalid("1330\t2\tJPEG\t95\tAUTO\t40\t1\t0");
         invalid("1330\t1\tJPEG\t79\tAUTO\t40\t1\t0");
-        invalid("1330\t1\tJPEG\t95\tAUTO\t41\t1\t0");
+        check(parse("1330\t1\tJPEG\t95\tAUTO\t41\t1\t0").videoBitrateMbps == 41);
+        check(parse("1330\t1\tJPEG\t95\tAUTO\t8\t1\t0").videoBitrateMbps == 8);
+        invalid("1330\t1\tJPEG\t95\tAUTO\t3\t1\t0");
         invalid("1330\t1\tJPEG\t95\tAUTO\t40\t1\t0\tfile/path");
         invalid("1330\t1\tJPEG\t95\tAUTO\t40\t1\t0\n");
         invalid("1330\t1\tJPEG\t95\tAUTO\t40\t1\t海");

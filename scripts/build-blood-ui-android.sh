@@ -33,6 +33,7 @@ cp -R "$up/pkg/ui/android/java/." "$generated/bloodUiJava/"
 cp "$up/LICENSE" "$generated/bloodUiAssets/licenses/Blood-MIT.txt"
 (
   cd "$stage/android"
+  blood pkg lock
   blood build ods_android.main --target android-arm64 --emit cdylib -o "$generated/bloodUiJni/arm64-v8a/libods_android.so"
 )
 lib="$generated/bloodUiJni/arm64-v8a/libods_android.so"
