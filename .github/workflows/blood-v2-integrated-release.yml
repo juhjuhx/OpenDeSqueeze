@@ -99,12 +99,23 @@ jobs:
       - run: bash scripts/build-blood-web.sh
       - name: Browser photo export smoke
         timeout-minutes: 10
+        env:
+          # Only documentation PRs opt in; main/tag/native release package contents are unchanged.
+          ODS_DOC_SCREENSHOTS: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'docs/') && format('{0}/ods-doc-screenshots', runner.temp) || '' }}
+          ODS_DOC_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
         run: |
           npm install --prefix "$RUNNER_TEMP/blood-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/blood-browser/node_modules/.bin/playwright" install --with-deps chromium
           mkdir "$RUNNER_TEMP/blood-web-stage"
           unzip -q dist/OpenDeSqueeze-Web.zip -d "$RUNNER_TEMP/blood-web-stage"
           BLOOD_PLAYWRIGHT="$RUNNER_TEMP/blood-browser/node_modules/playwright/index.mjs" node scripts/check-blood-browser.mjs "$RUNNER_TEMP/blood-web-stage"
+      - name: Upload documentation UI evidence (not a release asset)
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'docs/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-web-ui-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/ods-doc-screenshots/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: release-web
