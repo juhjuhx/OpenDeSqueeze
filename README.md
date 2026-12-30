@@ -58,6 +58,8 @@ bash scripts/build-local.sh blood-android
 
 The Android Blood target requires `ANDROID_NDK_HOME` and builds `blood-core/out/android/libdesqueeze.so`. On macOS with Xcode, `bash scripts/build-local.sh blood-ios` generates `blood-core/out/Desqueeze.xcframework`.
 
+**Blood desktop geometry libraries (not desktop apps):** `bash scripts/build-local.sh blood-desktop` builds a Linux x86-64/ARM64 `.so` or macOS ARM64 `.dylib` if the Blood 0.0.26 toolchain is available. On Windows x64, `./scripts/build-local.ps1 blood-desktop` attempts an experimental Blood `.dll` build with compatible MSVC tools. These contain geometry functions only.
+
 **Platform limits:** No native Linux, macOS, Windows or Mobile Linux application and no installable iOS app/IPA are built yet. Termux/ARM64 host SDK compatibility is unverified. These commands do not claim a completed Blood media-pipeline rewrite. See [BUILDING.md](BUILDING.md), [Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml), and [cross-platform build CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml).
 
 OpenDeSqueeze is a small Android utility for correcting footage shot through anamorphic lenses. It batch-processes photos and videos on-device, without uploading media and without bundling FFmpeg.
