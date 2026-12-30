@@ -2,7 +2,7 @@
 
 ## Local builds by target
 
-Run these commands from the repository root. **Targets are truthful about their artifacts:** the iOS target produces only an XCFramework, Android Blood produces only a library, and desktop hosts can currently build the Web or Android edition, not native desktop executables.
+Run these commands from the repository root. **Targets are truthful about their artifacts:** the iOS target produces only an XCFramework, Android Blood produces only a library, and the desktop source preview uses the geometry library and Python/Tk plus FFmpeg rather than a desktop installer.
 
 | Build target | Host | Prerequisites | Output |
 | --- | --- | --- | --- |
@@ -31,11 +31,11 @@ git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze
 
 For Android on Windows, replace `web` with `android` and install Git Bash/JDK/Gradle/Android SDK. The Windows Blood compiler targets remain conditional on upstream toolchain support. Run `./scripts/build-local.ps1 blood-desktop` to compile an experimental x64 Windows geometry DLL, after installing the Blood compiler and required native build tools.
 
-To use the extracted Web app, serve the `web/` folder on localhost (`python3 -m http.server 8765 --directory web`) or deploy it through HTTPS. The Web app currently retrieves Mediabunny from a CDN, so the ZIP contains an offline **app shell**, not a fully offline video conversion bundle. The existing conversion pipeline is not a Blood WASM port.
+To use the extracted Web app, serve the directory containing its extracted `index.html` (`python3 -m http.server 8765 --directory <extracted-dir>`); when testing from the repository use `web/` or deploy it through HTTPS. The Web app currently retrieves Mediabunny from a CDN, so the ZIP contains an offline **app shell**, not a fully offline video conversion bundle. The existing conversion pipeline is not a Blood WASM port.
 
 Existing local-build CI: [Android APK](.github/workflows/android.yml), [Web ZIP](.github/workflows/web.yml), [Blood Android/iOS libraries](.github/workflows/blood-core.yml), and [Linux/macOS/Windows Web smoke](.github/workflows/local-build-matrix.yml). Successful packaging does not prove runtime media quality or frame-processing speed.
 
-**Not built yet:** installable iOS IPA, native Windows/macOS/Linux apps, native ARM64 Mobile Linux app. Termux and ARM64 Linux Android toolchains are conditional on host-native AAPT2 and SDK compatibility; do not advertise these as verified one-command native builds.
+**Not verified:** signed device-installable iOS IPA, desktop interactive GUI on each platform, and ARM64 Mobile Linux compatibility. Termux and ARM64 Linux Android toolchains are conditional on host-native AAPT2 and SDK compatibility; do not advertise these as verified one-command native builds.
 
 
 
@@ -69,6 +69,8 @@ With Android SDK/JDK/Gradle available:
 
 ```bash
 bash scripts/build-local.sh android
+# Require native ARM64 Blood (install and select Blood 0.0.26, set ANDROID_NDK_HOME):
+ODS_REQUIRE_BLOOD_ANDROID=1 bash scripts/build-local.sh android
 ```
 
 ## GitHub Actions
@@ -93,7 +95,7 @@ source checks
 OpenDeSqueeze-debug-apk artifact
 ```
 
-The CI artifact is a development/debug build. A persistent release key and formal release workflow should be added before treating CI output as a stable upgradable release channel.
+The CI artifact is a development/debug build. Push-triggered preview releases require the expected ARM64 Blood JNI libraries, `apksigner` verification, unsigned iOS package and Web ZIP. A persistent release key and actual upgrade test remain required for a stable channel.
 
 ## Runtime notes
 
@@ -104,7 +106,7 @@ The CI artifact is a development/debug build. A persistent release key and forma
 
 ## Upgrading an existing Android installation
 
-The existing application ID is `io.opendesqueeze`. Android in-place updates require the same application ID, compatible signing certificate (or valid signing lineage), and a non-decreasing version code. The Blood branch currently retains versionCode 1; it is not yet an approved upgrade release.
+The existing application ID is `io.opendesqueeze`. Android in-place updates require the same application ID, compatible signing certificate (or valid signing lineage), and a non-decreasing version code. The Blood trial uses versionCode 2 / versionName 0.2.0-preview; it is not yet an approved in-place upgrade release. The historical debug build may have a different signing certificate.
 
 1. Finish pending exports and back up original media, exported files and any important settings.
 2. Download the intended APK from [Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Check its release notes and checksum when published.
@@ -123,7 +125,7 @@ Previous previews are debug-signed; independently generated debug keys are not i
 | Mobile Linux (ARM64) | Android APK | Experimental; compatible host tools required |
 | macOS + Xcode | Blood iOS core | `blood-ios` local library recipe, not an iOS app |
 | Linux / macOS / Windows | Web PWA ZIP | `web` local build entrypoints and CI |
-| Linux / macOS / Windows | Native desktop application | Planned; no desktop application target yet |
+| Linux / macOS / Windows | Native desktop application | Python/Tk source preview with native Blood library; no installer |
 | iPhone terminal | Native iOS application | No supported on-device build/signing workflow |
 
 ### Android from a desktop or compatible Linux host
@@ -182,13 +184,12 @@ blood check
 blood lint
 ```
 
-Android core compilation additionally needs a compatible NDK and the workflow's android-arm64 target. iOS core compilation requires macOS/Xcode and the workflow's device/simulator targets; the XCFramework is a library, not an IPA. A complete Xcode app target, bundle ID and signing configuration must exist before users can build and install on an iPhone. When available, users can select their own development team in Xcode, connect their iPhone, enable Developer Mode when required, and build/run. Personal Team provisioning has limitations and may require periodic re-signing. iSH and other iPhone terminals do not provide a supported replacement for Xcode and Apple device signing.
+Android core compilation additionally needs a compatible NDK and the workflow's android-arm64 target. iOS core compilation requires macOS/Xcode and the workflow's device/simulator targets; the XCFramework is a library, not an IPA. The iOS photo/video preview app has its own [build instructions](ios/README.md). For installation, users must select their own development team in Xcode, connect their iPhone, enable Developer Mode when required, and build/run. Personal Team provisioning has limitations and may require periodic re-signing. iSH and other iPhone terminals do not provide a supported replacement for Xcode and Apple device signing.
 
-### Native desktop direction (planned)
+### Native desktop source preview
 
-Prefer source builds for Linux (including ARM64 mobile Linux), macOS and Windows. Reuse the portable Blood geometry core; keep media decoding/encoding and UI behind platform adapters. A possible desktop backend is system FFmpeg/libav with optional hardware acceleration, subject to licensing and feature validation. This would be separate from the existing Android no-bundled-FFmpeg policy. No native desktop executable, build command or hardware acceleration guarantee is currently available. Desktop work must pass compiler availability, ABI, media parity and platform build tests before being advertised as supported.
-
+Follow [desktop/README.md](desktop/README.md) for Linux, Windows, macOS and Mobile Linux source build, launcher, dependencies and tests. Desktop media processing uses system FFmpeg for SDR video; Android does not bundle FFmpeg. Windows and Mobile Linux remain conditional on a working compiler and host dependencies.
 
 ## Release acceptance
 
-See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoints accept `web`, `core`, `blood-android`, and (macOS) `blood-ios`, in addition to `android`. No iOS application build command is available until an app target exists.
+See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoints accept `web`, `core`, `blood-android`, and (macOS) `blood-ios`, in addition to `android`. The iOS preview app build is documented in [ios/README.md](ios/README.md); unsigned packages are not installable as-is.

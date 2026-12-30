@@ -26,8 +26,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
-      - name: Local build entrypoint
-        run: bash scripts/build-local.sh android
+      - name: Install Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Local build entrypoint (ARM64 Blood JNI)
+        env:
+          ODS_REQUIRE_BLOOD_ANDROID: '1'
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          bash scripts/build-local.sh android
       - uses: actions/upload-artifact@v4
         with:
           name: OpenDeSqueeze-debug-apk

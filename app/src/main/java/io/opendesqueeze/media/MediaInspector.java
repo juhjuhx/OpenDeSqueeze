@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import io.opendesqueeze.model.SelectedMedia;
+import io.opendesqueeze.core.ExifGeometry;
 
 public final class MediaInspector {
     private MediaInspector() {}
@@ -35,7 +36,10 @@ public final class MediaInspector {
         if (opts.outWidth <= 0 || opts.outHeight <= 0) {
             throw new IOException("Unable to read image dimensions: " + name);
         }
-        return new SelectedMedia(uri, name, mime, opts.outWidth, opts.outHeight, 0L, 0);
+        int orientation = ImageOrientation.read(resolver, uri);
+        return new SelectedMedia(uri, name, mime,
+                ExifGeometry.displayWidth(opts.outWidth, opts.outHeight, orientation),
+                ExifGeometry.displayHeight(opts.outWidth, opts.outHeight, orientation), 0L, 0);
     }
 
     private static SelectedMedia inspectVideo(ContentResolver resolver, Uri uri, String name, String mime) throws IOException {

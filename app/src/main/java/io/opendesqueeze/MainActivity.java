@@ -35,6 +35,8 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.opendesqueeze.blood.Geometry;
+
 import io.opendesqueeze.core.CodecPolicy;
 import io.opendesqueeze.core.DesqueezeMath;
 import io.opendesqueeze.media.MediaInspector;
@@ -106,6 +108,14 @@ public final class MainActivity extends Activity {
         TextView subtitle = text("本地批量 Anamorphic Desqueeze · 不联网", 14, false);
         subtitle.setTextColor(Color.rgb(183, 187, 196));
         root.addView(subtitle, marginTop(4));
+
+        TextView engine = text(BuildConfig.VERSION_NAME + " · " + (Geometry.isAvailable()
+                ? "Blood JNI 几何引擎已加载" : "Java 几何兼容模式（Blood JNI 未加载）"), 12, false);
+        engine.setTextColor(Geometry.isAvailable() ? Color.rgb(155, 205, 170) : Color.rgb(235, 194, 125));
+        root.addView(engine, marginTop(6));
+        TextView upgrade = text("预览版：升级需使用相同 APK 签名；如果安装失败，请先备份媒体和应用数据，不要直接卸载旧版。", 12, false);
+        upgrade.setTextColor(Color.rgb(183, 187, 196));
+        root.addView(upgrade, marginTop(6));
 
         Button pick = button("选择照片 / 影片");
         pick.setOnClickListener(v -> pickMedia());
@@ -264,9 +274,12 @@ public final class MainActivity extends Activity {
         for (SelectedMedia media : selected) {
             if (shown++ >= 12) { sb.append("…其余 ").append(selected.size() - 12).append(" 个\n"); break; }
             try {
-                DesqueezeMath.Size out = DesqueezeMath.calculate(media.width, media.height, factor, mode);
+                boolean rotatedVideo = media.isVideo() && DesqueezeMath.rotationSwapsAxes(media.rotationDegrees);
+                int displayWidth = rotatedVideo ? media.height : media.width;
+                int displayHeight = rotatedVideo ? media.width : media.height;
+                DesqueezeMath.Size out = DesqueezeMath.calculate(displayWidth, displayHeight, factor, mode);
                 sb.append(media.displayName).append("\n  ")
-                        .append(media.width).append('×').append(media.height)
+                        .append(displayWidth).append('×').append(displayHeight)
                         .append(" → ").append(out.width()).append('×').append(out.height());
                 if (media.isVideo() && media.rotationDegrees != 0) sb.append(" · rotation ").append(media.rotationDegrees).append('°');
                 sb.append('\n');

@@ -349,6 +349,8 @@ const state = {
   outputFile: null,
   conversion: null,
   mediabunny: null,
+  busy: false,
+  cancelRequested: false,
 };
 
 const els = {
@@ -389,6 +391,26 @@ function formatBytes(bytes) {
 }
 
 function even(n) { return Math.max(2, Math.round(n / 2) * 2); }
+
+// Bound decoded photo canvas allocations; browser memory/codec limits may be lower.
+function validatePhotoGeometry(width, height) {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+      width < 2 || height < 2 || width > 16384 || height > 16384 ||
+      width * height > 40_000_000) throw new Error('圖片尺寸超過預覽版安全上限（40 MP / 16384 px）。');
+}
+
+function verifyOutputMime(blob, requested) {
+  if (blob?.type !== requested) throw new Error('瀏覽器未支援所選圖片格式，請改用 JPEG 或 PNG。');
+}
+
+function lockControls(locked) {
+  state.busy = locked;
+  els.fileInput.disabled = locked;
+  els.clearButton.disabled = locked;
+  for (const control of document.querySelectorAll('#ratioGrid button, #customRatio, input[name="geometry"], #photoFormat, #jpegQuality, #videoCodec, #videoQuality')) {
+    control.disabled = locked;
+  }
+}
 
 function getTargetGeometry() {
   if (!state.width || !state.height) return { width: 0, height: 0 };
@@ -510,7 +532,7 @@ function buildPreview() {
 }
 
 async function handleFile(file) {
-  if (!file) return;
+  if (!file || state.busy) return;
   resetApp();
   state.file = file;
   state.kind = file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name) ? 'photo' : file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(file.name) ? 'video' : null;
@@ -521,6 +543,7 @@ async function handleFile(file) {
   }
   els.processButton.disabled = true;
   els.processLabel.textContent = '讀取媒體資訊…';
+  lockControls(true);
   try {
     if (state.kind === 'photo') await inspectImage(file); else await inspectVideo(file);
     els.fileName.textContent = file.name;
@@ -539,7 +562,7 @@ async function handleFile(file) {
     console.error(err);
     alert(`無法讀取：${err.message || err}`);
     resetApp();
-  }
+  } finally { lockControls(false); }
 }
 
 function setProgress(progress, text = '處理中…') {
@@ -559,18 +582,26 @@ async function processPhoto() {
   const bitmap = await createImageBitmap(state.file);
   const { width, height } = getTargetGeometry();
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { alpha: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  setProgress(0.42, '進行幾何校正…');
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close?.();
+  try {
+    validatePhotoGeometry(bitmap.width, bitmap.height);
+    validatePhotoGeometry(width, height);
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) throw new Error('瀏覽器無法配置畫布。');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    setProgress(0.42, '進行幾何校正…');
+    ctx.drawImage(bitmap, 0, 0, width, height);
+  } finally { bitmap.close?.(); }
   const mime = els.photoFormat.value;
   const quality = mime === 'image/jpeg' ? Number(els.jpegQuality.value) / 100 : undefined;
   setProgress(0.72, '編碼輸出…');
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('瀏覽器無法輸出所選圖片格式。')), mime, quality));
+  let blob;
+  try {
+    blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('瀏覽器無法輸出所選圖片格式。')), mime, quality));
+    verifyOutputMime(blob, mime);
+  } finally { canvas.width = canvas.height = 1; }
   const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
   return new File([blob], `${outputBaseName()}.${ext}`, { type: mime });
 }
@@ -611,6 +642,7 @@ async function processVideo() {
       forceTranscode: true,
     },
   });
+  if (state.cancelRequested) { throw new Error('Conversion canceled before start'); }
   state.conversion = conversion;
   if (!conversion.isValid) {
     const detail = conversion.discardedTracks?.map(x => x.reason || x).join('; ');
@@ -635,7 +667,9 @@ async function showResult(file) {
 }
 
 async function processCurrent() {
-  if (!state.file) return;
+  if (!state.file || state.busy) return;
+  lockControls(true);
+  state.cancelRequested = false;
   resetResult();
   els.processButton.disabled = true;
   els.cancelButton.hidden = state.kind !== 'video';
@@ -654,13 +688,15 @@ async function processCurrent() {
     }
   } finally {
     state.conversion = null;
+    state.cancelRequested = false;
+    lockControls(false);
     els.cancelButton.hidden = true;
     els.processButton.disabled = false;
   }
 }
 
 els.fileInput.addEventListener('change', () => handleFile(els.fileInput.files?.[0]));
-els.clearButton.addEventListener('click', resetApp);
+els.clearButton.addEventListener('click', () => { if (!state.busy) resetApp(); });
 els.dropZone.addEventListener('dragover', e => { e.preventDefault(); els.dropZone.classList.add('dragging'); });
 els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('dragging'));
 els.dropZone.addEventListener('drop', e => {
@@ -668,6 +704,7 @@ els.dropZone.addEventListener('drop', e => {
   handleFile(e.dataTransfer?.files?.[0]);
 });
 els.ratioGrid.addEventListener('click', e => {
+  if (state.busy) return;
   const btn = e.target.closest('.ratio-button');
   if (!btn) return;
   const value = btn.dataset.ratio;
@@ -688,8 +725,9 @@ els.photoFormat.addEventListener('change', () => { els.jpegQualityRow.hidden = e
 els.jpegQuality.addEventListener('input', () => { els.jpegQualityValue.textContent = els.jpegQuality.value; });
 els.processButton.addEventListener('click', processCurrent);
 els.cancelButton.addEventListener('click', async () => {
+  state.cancelRequested = true;
   els.cancelButton.disabled = true;
-  try { await state.conversion?.cancel(); } finally { els.cancelButton.disabled = false; }
+  try { if (state.conversion?.state === 'executing') await state.conversion.cancel(); } finally { els.cancelButton.disabled = false; }
 });
 els.shareButton.addEventListener('click', async () => {
   if (!state.outputFile) return;

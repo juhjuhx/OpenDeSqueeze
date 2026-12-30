@@ -60,7 +60,7 @@ public final class VideoTranscoder {
 
                 int sourceWidth = inputVideoFormat.getInteger(MediaFormat.KEY_WIDTH);
                 int sourceHeight = inputVideoFormat.getInteger(MediaFormat.KEY_HEIGHT);
-                DesqueezeMath.Size target = DesqueezeMath.calculate(sourceWidth, sourceHeight, settings.factor, settings.mode);
+                DesqueezeMath.Size target = DesqueezeMath.calculateVideoEncoded(sourceWidth, sourceHeight, media.rotationDegrees, settings.factor, settings.mode);
                 boolean hdr = isHdr(inputVideoFormat);
                 if (hdr && !settings.experimentalHdr) {
                     throw new IOException("HDR source detected. Enable experimental HDR handling or process this clip on desktop to avoid uncontrolled tone mapping.");
@@ -120,6 +120,8 @@ public final class VideoTranscoder {
             outputSurface = new OutputSurface();
 
             decoder = MediaCodec.createDecoderByType(inputMime);
+            // Keep decoder in encoded coordinates; the muxer alone preserves display rotation.
+            inputVideoFormat.setInteger(MediaFormat.KEY_ROTATION, 0);
             decoder.configure(inputVideoFormat, outputSurface.surface(), null, 0);
             decoder.start();
 

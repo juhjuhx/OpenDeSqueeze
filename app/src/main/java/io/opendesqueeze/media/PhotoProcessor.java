@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
@@ -14,6 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import io.opendesqueeze.core.DesqueezeMath;
+import io.opendesqueeze.core.ExifGeometry;
 import io.opendesqueeze.core.OutputNaming;
 import io.opendesqueeze.model.ExportSettings;
 import io.opendesqueeze.model.SelectedMedia;
@@ -28,8 +30,26 @@ public final class PhotoProcessor {
         Bitmap source = null;
         Bitmap scaled = null;
         try {
+            int orientation = ImageOrientation.read(resolver, media.uri);
             source = decode(resolver, media.uri, media.width, media.height);
-            DesqueezeMath.Size target = DesqueezeMath.calculate(source.getWidth(), source.getHeight(), settings.factor, settings.mode);
+            int displayWidth = ExifGeometry.displayWidth(source.getWidth(), source.getHeight(), orientation);
+            int displayHeight = ExifGeometry.displayHeight(source.getWidth(), source.getHeight(), orientation);
+            DesqueezeMath.Size target = DesqueezeMath.calculate(displayWidth, displayHeight, settings.factor, settings.mode);
+            long sourceBytes = (long) source.getWidth() * source.getHeight() * 4L;
+            long targetBytes = (long) target.width() * target.height() * 4L;
+            if (sourceBytes + targetBytes > MAX_DECODE_BYTES ||
+                (orientation >= 2 && orientation <= 8 && sourceBytes * 2L > MAX_DECODE_BYTES)) {
+                throw new IOException("Image transform exceeds 320 MiB; try Preserve Width or a smaller source");
+            }
+            if (orientation >= 2 && orientation <= 8) {
+                Matrix matrix = new Matrix();
+                matrix.setValues(ExifGeometry.matrix(orientation));
+                Bitmap upright = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+                if (upright != source) {
+                    source.recycle();
+                    source = upright;
+                }
+            }
             scaled = Bitmap.createScaledBitmap(source, target.width(), target.height(), true);
 
             FormatInfo format = formatInfo(settings.photoFormat);
@@ -89,7 +109,6 @@ public final class PhotoProcessor {
                 ExifInterface.TAG_DATETIME,
                 ExifInterface.TAG_DATETIME_ORIGINAL,
                 ExifInterface.TAG_DATETIME_DIGITIZED,
-                ExifInterface.TAG_ORIENTATION,
                 ExifInterface.TAG_EXPOSURE_TIME,
                 ExifInterface.TAG_F_NUMBER,
                 ExifInterface.TAG_FOCAL_LENGTH,
@@ -106,6 +125,8 @@ public final class PhotoProcessor {
                 String value = src.getAttribute(tag);
                 if (value != null) dst.setAttribute(tag, value);
             }
+            // Pixels are normalized; copying source orientation would rotate them twice.
+            dst.setAttribute(ExifInterface.TAG_ORIENTATION, Integer.toString(ExifInterface.ORIENTATION_NORMAL));
             dst.saveAttributes();
         } catch (Exception ignored) {
             // Metadata is optional; media output remains valid if a provider or format rejects EXIF updates.

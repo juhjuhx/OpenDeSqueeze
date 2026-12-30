@@ -4,7 +4,15 @@ on:
     branches: [experimental/blood-rewrite]
 permissions:
   contents: read
+concurrency:
+  group: mobile-web-preview-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  manifest-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-release-manifest.py
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -14,15 +22,45 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - run: bash scripts/build-local.sh android
-      - run: |
+      - name: Pin Android SDK / NDK toolchain
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sm="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sm"
+          "$sm" --sdk_root="$sdk" "platforms;android-36" "build-tools;36.0.0"
+          test -d "$ANDROID_NDK_LATEST_HOME"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Install pinned Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Build actual ARM64 Blood-enabled Android trial APK
+        env:
+          ODS_REQUIRE_BLOOD_ANDROID: '1'
+        run: |
+          bash scripts/build-local.sh android
           mkdir -p release
-          find . -path '*/build/outputs/apk/*' -name '*.apk' -exec cp {} release/ \;
-          test -n "$(find release -name '*.apk' -print -quit)"
+          cp app/build/outputs/apk/debug/app-debug.apk release/OpenDeSqueeze-Android-debug.apk
+          apksigner="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          "$apksigner" verify --verbose --print-certs release/OpenDeSqueeze-Android-debug.apk
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("release/OpenDeSqueeze-Android-debug.apk") as z:
+              assert z.testzip() is None
+              for n in ("lib/arm64-v8a/libdesqueeze_jni.so", "lib/arm64-v8a/libdesqueeze.so"):
+                  assert z.getinfo(n).file_size > 0, n
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: release-android
-          path: release/*.apk
+          path: release/OpenDeSqueeze-Android-debug.apk
           if-no-files-found: error
   ios:
     runs-on: macos-15
@@ -37,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-ios
-          path: dist/*.ipa
+          path: dist/OpenDeSqueeze-iOS-unsigned.ipa
           if-no-files-found: error
   web:
     runs-on: ubuntu-24.04
@@ -53,7 +91,7 @@ jobs:
           path: dist/OpenDeSqueeze-Web.zip
           if-no-files-found: error
   publish:
-    needs: [android, ios, web]
+    needs: [manifest-test, android, ios, web]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -64,10 +102,14 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: release
-      - run: python3 scripts/release-manifest.py
+      - run: python3 scripts/release-manifest.py --profile mobile-web
       - name: Publish immutable commit-specific prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="preview-${GITHUB_SHA}"
-          gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "OpenDeSqueeze preview ${GITHUB_SHA:0:7}" --notes "Android APK, unsigned iOS photo preview, Web PWA. Desktop platforms build from source. See README and SHA256SUMS."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Existing immutable release: $tag. Refusing to replace assets."
+            exit 1
+          fi
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "OpenDeSqueeze preview ${GITHUB_SHA:0:7}" --notes "ARM64 Android debug-signed trial APK; unsigned iOS IPA (requires developer signing to install); Web PWA ZIP; SHA256SUMS and manifest. Desktop platforms build locally from source. A CI build is not physical-device or commercial-release acceptance."
