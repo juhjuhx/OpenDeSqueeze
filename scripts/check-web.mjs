@@ -2,6 +2,7 @@
 // Dependency-free static checks for the bundled browser application.
 // Runtime conversion/codec speed must be validated separately in browsers.
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -53,3 +54,15 @@ assert.match(worker, /['"]\.\/assets\/icon\.svg['"]/, 'Offline shell must includ
 
 console.log('PASS: Web application JS syntax, PWA manifest, service worker, and release files');
 console.log('NOTE: Mediabunny is loaded from a CDN; offline media processing is not yet proven.');
+
+// Exercise the actual pure browser helpers rather than a rewritten test copy.
+const core = html.slice(html.indexOf('function validatePhotoGeometry('), html.indexOf('function lockControls('));
+const ctx = vm.createContext({});
+vm.runInContext(core, ctx);
+assert.doesNotThrow(() => ctx.validatePhotoGeometry(5320, 6000));
+assert.throws(() => ctx.validatePhotoGeometry(16000, 16000), /40 MP/);
+assert.throws(() => ctx.validatePhotoGeometry(NaN, 100), /40 MP/);
+assert.throws(() => ctx.validatePhotoGeometry(16385, 100), /16384/);
+assert.doesNotThrow(() => ctx.verifyOutputMime({type:'image/webp'}, 'image/webp'));
+assert.throws(() => ctx.verifyOutputMime({type:'image/png'}, 'image/webp'), /JPEG/);
+console.log('PASS: actual photo geometry and MIME guards');

@@ -26,7 +26,7 @@
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
 ~~~
 
-產出 `dist/OpenDeSqueeze-Web.zip`。可在原始碼目錄執行 `python3 -m http.server 8765 --directory web`，以 `http://localhost:8765` 開啟。影片轉檔仍依賴 CDN 載入 Mediabunny，目前不能宣稱完全離線轉檔。
+產出 `dist/OpenDeSqueeze-Web.zip`。解壓至獨立目錄後（ZIP 根目錄就是應用檔案）執行 `python3 -m http.server 8765 --directory <解壓目錄>`，以 `http://localhost:8765` 開啟。影片轉檔仍依賴 CDN 載入 Mediabunny，目前不能宣稱完全離線轉檔。
 
 **Linux／macOS 建置 Android APK**：需要 JDK 17、Gradle 9.5.0、Android SDK Platform 36、Build Tools 36.0.0。
 
@@ -46,11 +46,11 @@ git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze
 
 **Blood 共用核心**：需要 Blood 0.0.26。Linux／macOS 可執行 `bash scripts/build-local.sh core`；設定 `ANDROID_NDK_HOME` 後，`bash scripts/build-local.sh blood-android` 產出 Android ARM64 的 `libdesqueeze.so`。macOS＋Xcode 可用 `bash scripts/build-local.sh blood-ios` 產出 `Desqueeze.xcframework`。
 
-**Blood 桌面幾何函式庫**：Linux x86-64／ARM64、Apple Silicon macOS 可執行 `bash scripts/build-local.sh blood-desktop`，輸出 `.so`／`.dylib`；Windows x64 可用 `./scripts/build-local.ps1 blood-desktop` 嘗試實驗性 `.dll` 建置，需有 Blood 與相容 MSVC 工具鏈。以上都只有幾何函式，尚無桌面 UI 或影音轉檔。
+**Blood 桌面幾何函式庫**：Linux x86-64／ARM64、Apple Silicon macOS 可執行 `bash scripts/build-local.sh blood-desktop`，輸出 `.so`／`.dylib`；Windows x64 可用 `./scripts/build-local.ps1 blood-desktop` 嘗試實驗性 `.dll` 建置，需有 Blood 與相容 MSVC 工具鏈。上述編譯產物是幾何函式庫；另已有 Python/Tk 桌面 GUI 與 FFmpeg SDR 單檔影片轉檔工具，依[桌面建置指南](desktop/README.md)啟動，不提供桌面安裝包。
 
 **Blood WebAssembly 幾何模組**：安裝支援 wasm32 的 Clang、`wasm-ld` 與 Blood 後，執行 `bash scripts/build-local.sh blood-wasm`；Windows 可用 `./scripts/build-local.ps1 blood-wasm`，產出 `blood-core/out/wasm/desqueeze.wasm`。**目前 Web UI 尚未接入此模組。**
 
-**限制**：目前仍沒有原生 Linux／macOS／Windows／Mobile Linux 安裝版，也沒有可安裝的 iOS App／IPA；Android Termux、ARM64 Linux 的 SDK／AAPT2 主機相容性尚未驗證。完整 Blood 媒體轉檔引擎仍在開發中。詳見 [BUILDING.md](BUILDING.md)、[Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml)、[跨平台本地建置 CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml)。
+**限制**：桌面端採原始碼自行編譯與啟動，不提供安裝包；iOS 照片預覽版需使用有效 Apple 簽章方能安裝；Android Termux、ARM64 Linux 的 SDK／AAPT2 主機相容性尚未驗證。完整 Blood 媒體轉檔引擎仍在開發中。詳見 [BUILDING.md](BUILDING.md)、[Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml)、[跨平台本地建置 CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml)。
 
 OpenDeSqueeze 是一個用途非常集中的 Android 小工具：把變形寬銀幕鏡頭拍出的 squeezed 照片與影片，在手機上直接做幾何校正。
 
@@ -170,9 +170,9 @@ v0.1.x 的 HDR 是實驗功能。
 - [Android 手機 Termux 本地建置](BUILDING.md#android-phone-termux-experimental)
 - [手機 Linux 本地建置](BUILDING.md#mobile-linux-postmarketos-mobian-ubuntu-touch-and-similar)
 - [iOS 核心與 Xcode 簽章限制](BUILDING.md#blood-core-and-ios)
-- [Linux、macOS、Windows 桌面原生版規劃](BUILDING.md#native-desktop-direction-planned)
+- [Linux、macOS、Windows、Mobile Linux 桌面原始碼建置](BUILDING.md#native-desktop-source-preview)
 
-目前 Termux／ARM64 Linux 建置仍需相容 SDK 工具，尚未實機驗證。iOS 尚無完整可安裝應用，三個桌面原生版尚未實作。桌面可先依 BUILDING.md 編譯現有 Android APK。
+目前 Termux／ARM64 Linux 建置仍需相容 SDK 工具，尚未實機驗證。iOS 有照片預覽版原始碼，實機測試及簽章仍需驗證。桌面採自行編譯 Blood 函式庫，再啟動 Python/Tk GUI。
 
 ## 原始碼與 Fork
 
@@ -202,7 +202,7 @@ v0.1.x 的 HDR 是實驗功能。
 
 ## 桌面 CLI 預覽
 
-[桌面轉檔工具](desktop/README.md) 使用 Blood C ABI 計算尺寸，透過 FFmpeg 輸出影片。Linux CI 包含實際轉檔測試；原生 GUI 與安裝包尚未完成。
+[桌面轉檔工具](desktop/README.md) 使用 Blood C ABI 計算尺寸，透過 FFmpeg 輸出影片。Linux CI 包含實際轉檔測試；已有 Python/Tk GUI，尚無互動 GUI 實測及安裝包。
 
 
 

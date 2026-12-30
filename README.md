@@ -31,7 +31,7 @@ All commands below use the development branch and the source you can inspect. **
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
 ~~~
 
-Output: `dist/OpenDeSqueeze-Web.zip`. Extract it and run `python3 -m http.server 8765 --directory web` to open the app at `http://localhost:8765`. Video processing currently loads Mediabunny from a CDN, so **fully offline video processing is not yet supported**.
+Output: `dist/OpenDeSqueeze-Web.zip`. Extract it into a new directory (the ZIP contains the app files at its root), then run `python3 -m http.server 8765 --directory <extracted-dir>` to open the app at `http://localhost:8765`. Video processing currently loads Mediabunny from a CDN, so **fully offline video processing is not yet supported**.
 
 **Android APK (Linux/macOS Bash or compatible Git Bash):** JDK 17, Gradle 9.5.0, Android SDK Platform 36 and Build Tools 36.0.0 are required.
 
@@ -58,11 +58,11 @@ bash scripts/build-local.sh blood-android
 
 The Android Blood target requires `ANDROID_NDK_HOME` and builds `blood-core/out/android/libdesqueeze.so`. On macOS with Xcode, `bash scripts/build-local.sh blood-ios` generates `blood-core/out/Desqueeze.xcframework`.
 
-**Blood desktop geometry libraries (not desktop apps):** `bash scripts/build-local.sh blood-desktop` builds a Linux x86-64/ARM64 `.so` or macOS ARM64 `.dylib` if the Blood 0.0.26 toolchain is available. On Windows x64, `./scripts/build-local.ps1 blood-desktop` attempts an experimental Blood `.dll` build with compatible MSVC tools. These contain geometry functions only.
+**Desktop local source build (no installer):** See [desktop quick start](desktop/README.md) for Windows, Linux, macOS and ARM64 Mobile Linux. Install Python/Tk, FFmpeg and Blood 0.0.26; compile the native geometry library, then launch `python3 desktop/gui.py` (Windows: `python desktop/gui.py`). `bash scripts/build-local.sh blood-desktop` builds a Linux x86-64/ARM64 `.so` or macOS ARM64 `.dylib` if the Blood 0.0.26 toolchain is available. On Windows x64, `./scripts/build-local.ps1 blood-desktop` attempts an experimental Blood `.dll` build with compatible MSVC tools. These contain geometry functions only.
 
 **Blood WebAssembly geometry module:** `bash scripts/build-local.sh blood-wasm` (or `./scripts/build-local.ps1 blood-wasm` with a supported Windows toolchain) uses Clang + `wasm-ld` to output `blood-core/out/wasm/desqueeze.wasm`. **The Web UI does not load this Blood module yet.**
 
-**Platform limits:** No native Linux, macOS, Windows or Mobile Linux application and no installable iOS app/IPA are built yet. Termux/ARM64 host SDK compatibility is unverified. These commands do not claim a completed Blood media-pipeline rewrite. See [BUILDING.md](BUILDING.md), [Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml), and [cross-platform build CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml).
+**Platform limits:** Desktop source preview (Python/Tk + Blood + FFmpeg) and iOS photo preview source now exist. Desktop installers are not provided; iOS device installation requires Apple signing. Termux/ARM64 host SDK compatibility is unverified. These commands do not claim a completed Blood media-pipeline rewrite. See [BUILDING.md](BUILDING.md), [Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml), and [cross-platform build CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml).
 
 OpenDeSqueeze is a small Android utility for correcting footage shot through anamorphic lenses. It batch-processes photos and videos on-device, without uploading media and without bundling FFmpeg.
 
@@ -84,23 +84,22 @@ It is intentionally narrow in scope: **select media → choose the squeeze facto
 
 ## Blood Edition — experimental mobile rewrite
 
-The Blood Edition is being developed on the [experimental/blood-rewrite branch](https://github.com/juhjuhx/OpenDeSqueeze/tree/experimental/blood-rewrite). Its goal is to share deterministic desqueeze logic across Android and iOS while retaining platform-native media processing. The existing Android preview remains the installable baseline.
+The Blood Edition is being developed on the [experimental/blood-rewrite branch](https://github.com/juhjuhx/OpenDeSqueeze/tree/experimental/blood-rewrite). Its goal is to share deterministic desqueeze logic across Android and iOS while retaining platform-native media processing. The Android preview remains the installable baseline; preview assets and CI status are listed on Releases and Actions.
 
 | Capability | Android baseline | Blood Edition |
 | --- | --- | --- |
-| Photo and video batch export | Implemented | Integration pending |
-| Geometry and squeeze presets | Implemented | Shared core under development |
-| Native hardware encoding | MediaCodec | Android integration pending; iOS planned |
-| iOS application | Not part of this Android baseline | Planned |
-| HDR / 10-bit | Experimental | Requires device validation |
-| Distribution | Debug-signed preview | Release gate pending |
+| Photo and video batch export | Android | iOS photo preview; desktop single SDR video |
+| Geometry and squeeze presets | Android native application | Blood C ABI available; consumers vary by platform |
+| Native hardware encoding | MediaCodec | Device validation pending |
+| Web PWA | Local browser photo/video | Web UI uses JavaScript geometry, not Blood WASM |
+| Distribution | Debug APK | Preview artifacts only; consult release assets |
 
 ### Architecture and responsibilities
 
 ```text
-Android application                 iOS application (planned)
+Android application                 iOS photo preview
         |                                    |
-       JNI                              Swift / C ABI
+       platform adapter                 Swift / C ABI
         +---------------+--------------------+
                         |
                   Blood shared core
@@ -138,7 +137,7 @@ These are configured build targets, not evidence that compilation has succeeded.
 - [ ] Validate HDR metadata and pixel precision on supported devices before claiming HDR preservation.
 - [ ] Build application packages in GitHub Actions, verify signatures and checksums, and publish release notes and artifacts to [GitHub Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases).
 
-An iOS device-installable build requires appropriate Apple signing and provisioning. No Blood Edition release or performance improvement is claimed here until the relevant checks pass.
+An iOS device-installable build requires appropriate Apple signing and provisioning. No device-ready production performance, HDR preservation or signed distribution is claimed without relevant checks.
 
 ### Compatibility reporting
 
