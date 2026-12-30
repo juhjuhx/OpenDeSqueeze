@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('web', 'android', 'core', 'blood-android', 'help')]
+  [ValidateSet('web', 'android', 'core', 'blood-android', 'blood-desktop', 'help')]
   [string]$Target = 'web'
 )
 Set-StrictMode -Version Latest
@@ -67,10 +67,27 @@ try {
       } finally { Pop-Location }
       Write-Output 'Android Blood library: blood-core/out/android/libdesqueeze.so'
     }
+    'blood-desktop' {
+      Require-Command 'blood'
+      if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne [Runtime.InteropServices.Architecture]::X64) {
+        throw 'Blood windows-x64 geometry target currently requires an x64 Windows host'
+      }
+      Push-Location 'blood-core'
+      try {
+        Run-Checked 'blood' @('test')
+        Run-Checked 'blood' @('check')
+        Run-Checked 'blood' @('lint')
+        New-Item -ItemType Directory -Force 'out/desktop' | Out-Null
+        Run-Checked 'blood' @('build','desqueeze','--target','windows-x64','--emit','cdylib','--emit-header','out/desktop/desqueeze.h','-o','out/desktop/desqueeze.dll')
+        if (-not (Test-Path -LiteralPath 'out/desktop/desqueeze.dll')) { throw 'Blood Windows DLL missing' }
+      } finally { Pop-Location }
+      Write-Output 'Blood desktop geometry DLL: blood-core/out/desktop/desqueeze.dll'
+    }
     'help' {
-      Write-Output 'Targets: web, android, core, blood-android'
+      Write-Output 'Targets: web, android, core, blood-android, blood-desktop'
       Write-Output 'Web: Node.js 22 -> dist/OpenDeSqueeze-Web.zip'
       Write-Output 'Android: JDK 17, Gradle 9.5, SDK 36, Bash -> debug APK'
+      Write-Output 'blood-desktop compiles an experimental Windows x64 geometry DLL.'
       Write-Output 'iOS XCFramework: use bash scripts/build-local.sh blood-ios on macOS.'
       Write-Output 'No native Windows/Linux/macOS desktop apps or signed IPA available.'
     }
