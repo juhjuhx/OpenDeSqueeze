@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('web', 'android', 'core', 'blood-android', 'blood-desktop', 'help')]
+  [ValidateSet('web', 'android', 'core', 'blood-android', 'blood-desktop', 'blood-wasm', 'help')]
   [string]$Target = 'web'
 )
 Set-StrictMode -Version Latest
@@ -83,8 +83,23 @@ try {
       } finally { Pop-Location }
       Write-Output 'Blood desktop geometry DLL: blood-core/out/desktop/desqueeze.dll'
     }
+    'blood-wasm' {
+      Require-Command 'blood'
+      Require-Command 'clang'
+      Require-Command 'wasm-ld'
+      Push-Location 'blood-core'
+      try {
+        Run-Checked 'blood' @('test')
+        Run-Checked 'blood' @('check')
+        Run-Checked 'blood' @('lint')
+        New-Item -ItemType Directory -Force 'out/wasm' | Out-Null
+        Run-Checked 'blood' @('build','desqueeze','--target','wasm32-unknown','--emit','cdylib','-o','out/wasm/desqueeze.wasm')
+        if (-not (Test-Path -LiteralPath 'out/wasm/desqueeze.wasm')) { throw 'Blood WebAssembly module missing' }
+      } finally { Pop-Location }
+      Write-Output 'Blood geometry WebAssembly: blood-core/out/wasm/desqueeze.wasm'
+    }
     'help' {
-      Write-Output 'Targets: web, android, core, blood-android, blood-desktop'
+      Write-Output 'Targets: web, android, core, blood-android, blood-desktop, blood-wasm'
       Write-Output 'Web: Node.js 22 -> dist/OpenDeSqueeze-Web.zip'
       Write-Output 'Android: JDK 17, Gradle 9.5, SDK 36, Bash -> debug APK'
       Write-Output 'blood-desktop compiles an experimental Windows x64 geometry DLL.'
