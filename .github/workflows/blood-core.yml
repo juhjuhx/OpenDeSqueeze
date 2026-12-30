@@ -6,6 +6,26 @@ on:
 permissions:
   contents: read
 jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WebAssembly linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+      - name: Install Blood compiler
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Compile Blood geometry to WebAssembly
+        run: bash scripts/build-local.sh blood-wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blood-web-geometry-wasm
+          path: blood-core/out/wasm/desqueeze.wasm
+          if-no-files-found: error
   desktop-linux:
     runs-on: ubuntu-24.04
     steps:
