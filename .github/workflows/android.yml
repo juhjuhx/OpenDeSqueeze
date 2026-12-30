@@ -44,10 +44,15 @@ jobs:
       - name: Local build entrypoint (ARM64 Blood JNI)
         env:
           ODS_REQUIRE_BLOOD_ANDROID: '1'
+          ODS_REQUIRE_BLOOD_UI: ${{ hashFiles('blood-ui/package.blood') != '' && '1' || '0' }}
+          ODS_REQUIRE_BLOOD_PIXELS: ${{ hashFiles('blood-core/resample.blood') != '' && '1' || '0' }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
           bash scripts/build-local.sh android
+      - name: Verify native Blood pixel bridge packaged
+        if: ${{ hashFiles('blood-core/resample.blood') != '' }}
+        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'lib/arm64-v8a/libods_pixels_jni.so'
       - name: Verify native Blood UI packaged
         if: ${{ hashFiles('blood-ui/package.blood') != '' }}
         run: |

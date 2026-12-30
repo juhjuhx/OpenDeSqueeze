@@ -13,10 +13,24 @@ cp blood-core/out/android/libdesqueeze.so "$out/"
   -o "$out/libdesqueeze_jni.so" blood-core/bridge/android/desqueeze_jni.c \
   -L"$out" -ldesqueeze
 "$host/bin/llvm-readelf" -d "$out/libdesqueeze_jni.so" | grep 'libdesqueeze.so'
+# The pixel bridge is available only when the new Blood media core is present.
+# Required release builds fail closed rather than silently falling back.
+rm -f "$out/libods_pixels_jni.so"
+core_symbols="$("$host/bin/llvm-nm" -D --defined-only "$out/libdesqueeze.so")"
+if grep -E "[[:space:]]ods_resample_u8$" <<< "$core_symbols"; then
+  "$cc" -shared -fPIC -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-soname,libods_pixels_jni.so \
+    -o "$out/libods_pixels_jni.so" app/src/bloodUi/native/pixel_bridge.c \
+    -L"$out" -ldesqueeze -ljnigraphics
+  "$host/bin/llvm-readelf" -d "$out/libods_pixels_jni.so" | grep 'libdesqueeze.so'
+  "$host/bin/llvm-nm" -D --defined-only "$out/libods_pixels_jni.so" | grep 'Java_io_opendesqueeze_media_NativePixelResampler_nativeScale'
+else
+  echo 'Blood pixel ABI absent; compatibility APK only.'
+  [[ "${ODS_REQUIRE_BLOOD_PIXELS:-0}" != 1 ]] || exit 1
+fi
 # A 16 KiB-ready ELF must have all PT_LOAD alignments >= 0x4000.
 # Blood's own linker controls the core library alignment independently.
 page_failure=0
-for lib in "$out/libdesqueeze.so" "$out/libdesqueeze_jni.so"; do
+for lib in "$out/"*.so; do
   loads="$("$host/bin/llvm-readelf" -lW "$lib" | awk '$1 == "LOAD" {print $NF}')"
   [[ -n "$loads" ]] || { echo "No PT_LOAD entries in $lib" >&2; exit 1; }
   for align in $loads; do

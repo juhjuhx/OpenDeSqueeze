@@ -11,3 +11,5 @@ javac -d "$tmp" \
   app/src/main/java/io/opendesqueeze/blood/BloodHostProtocol.java \
   app/src/testHost/java/io/opendesqueeze/blood/BloodHostProtocolTest.java
 java -cp "$tmp" io.opendesqueeze.blood.BloodHostProtocolTest
+cc -std=c17 -Wall -Wextra -Werror -I app/src/bloodUi/native app/src/testHost/c/pixel_alpha_test.c -o "$tmp/pixel-alpha"
+"$tmp/pixel-alpha"

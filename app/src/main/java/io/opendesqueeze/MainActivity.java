@@ -42,6 +42,7 @@ import io.opendesqueeze.blood.BloodViewHost;
 import io.opendesqueeze.core.CodecPolicy;
 import io.opendesqueeze.core.DesqueezeMath;
 import io.opendesqueeze.media.MediaInspector;
+import io.opendesqueeze.media.NativePixelResampler;
 import io.opendesqueeze.model.ExportSettings;
 import io.opendesqueeze.model.SelectedMedia;
 import io.opendesqueeze.service.ProcessingService;
@@ -85,6 +86,7 @@ public final class MainActivity extends Activity {
                 bloodHost.active(processing || inspecting);
                 return;
             }
+            if (progressBar == null || statusText == null || exportButton == null) return;
             progressBar.setMax(Math.max(1, total));
             progressBar.setProgress(done);
             statusText.setText(message == null ? (done + "/" + total) : message);
@@ -96,15 +98,23 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (getIntent().getBooleanExtra(BloodViewHost.EXTRA_PREVIEW, false)) {
+        if (getIntent().getBooleanExtra(BloodViewHost.EXTRA_PREVIEW, BuildConfig.BLOOD_UI_DEFAULT)) {
             try {
                 bloodHost = BloodViewHost.create(this, this::onBloodCommand);
                 setContentView(bloodHost.view());
                 bloodHost.view().post(this::syncBloodView);
             } catch (Exception | LinkageError e) {
                 bloodHost = null;
-                setContentView(buildUi());
-                Toast.makeText(this, "Blood UI 无法加载，保留现有兼容界面。", Toast.LENGTH_LONG).show();
+                if (BuildConfig.BLOOD_UI_DEFAULT) {
+                    new android.app.AlertDialog.Builder(this).setTitle("Blood UI unavailable")
+                            .setMessage("The native interface could not load on this device. Open the compatibility interface?")
+                            .setPositiveButton("Compatibility UI", (dialog, which) -> setContentView(buildUi()))
+                            .setNegativeButton("Close", (dialog, which) -> finish())
+                            .setCancelable(false).show();
+                } else {
+                    setContentView(buildUi());
+                    Toast.makeText(this, "Blood UI 无法加载，保留现有兼容界面。", Toast.LENGTH_LONG).show();
+                }
             }
         } else setContentView(buildUi());
         registerProgressReceiver();
@@ -177,6 +187,8 @@ public final class MainActivity extends Activity {
                 ? "Blood JNI 几何引擎已加载" : "Java 几何兼容模式（Blood JNI 未加载）"), 12, false);
         engine.setTextColor(Geometry.isAvailable() ? Color.rgb(155, 205, 170) : Color.rgb(235, 194, 125));
         root.addView(engine, marginTop(6));
+        TextView pixels = text(NativePixelResampler.isAvailable() ? "Blood 像素引擎已加载" : "Blood 像素引擎未加载", 12, false);
+        root.addView(pixels, marginTop(6));
         TextView upgrade = text("预览版：升级需使用相同 APK 签名；如果安装失败，请先备份媒体和应用数据，不要直接卸载旧版。", 12, false);
         upgrade.setTextColor(Color.rgb(183, 187, 196));
         root.addView(upgrade, marginTop(6));

@@ -12,6 +12,8 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0-preview"
+        buildConfigField("boolean", "BLOOD_UI_DEFAULT", (System.getenv("ODS_REQUIRE_BLOOD_UI") == "1").toString())
+        buildConfigField("boolean", "REQUIRE_BLOOD_PIXELS", (System.getenv("ODS_REQUIRE_BLOOD_PIXELS") == "1").toString())
     }
 
     sourceSets.getByName("main") {
