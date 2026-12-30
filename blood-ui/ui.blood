@@ -93,7 +93,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 priv fn factor_label(x: u64) -> str {
     if x == 1330 { "1.33×" } else if x == 1500 { "1.50×" }
     else if x == 1800 { "1.80×" } else if x == 2000 { "2.00×" }
-    else if x == 1250 { "1.25×" } else { "${x} / 1000×" }
+    else if x == 1250 { "1.25×" } else { let whole = x / 1000; let cents = x % 1000 / 10; if cents < 10 { "${whole}.0${cents}×" } else { "${whole}.${cents}×" } }
 }
 
 priv fn option(mut v: ui.View<Msg>, key: str, label: str, selected: bool, disabled: bool, msg: Msg) {
@@ -126,6 +126,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                 v.col("geometry", ui.Box { style: card, gap: 8.0 }) { mut v =>
                     v.text("title", "02   Lens factor", ui.StyleId.none())
                     v.text("factor", factor_label(s.factor), heading)
+                    ui.kit.slider(mut v, "custom-factor", "Custom lens factor", s.factor.to_f32(), ui.kit.SliderSpec { min: 1010.0, max: 3000.0, step: 10.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Factor(value.to_u64()) })
                     v.row("factors1", ui.Box { gap: 6.0 }) { mut v =>
                         option(mut v, "125", "1.25×", s.factor == 1250, disabled, .Factor(1250))
                         option(mut v, "133", "1.33×", s.factor == 1330, disabled, .Factor(1330))
@@ -146,6 +147,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                         option(mut v, "webp", "WebP", s.photo == 2, disabled, .Photo(2))
                     }
                     v.text("quality-label", "Quality • ${s.quality}%", sub)
+                    ui.kit.slider(mut v, "custom-quality", "Image compression quality", s.quality.to_f32(), ui.kit.SliderSpec { min: 80.0, max: 100.0, step: 1.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Quality(value.to_u64()) })
                     v.row("quality", ui.Box { gap: 6.0 }) { mut v =>
                         option(mut v, "80", "80%", s.quality == 80, disabled, .Quality(80))
                         option(mut v, "95", "95%", s.quality == 95, disabled, .Quality(95))
@@ -163,6 +165,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                         option(mut v, "av1", "AV1", s.codec == 3, disabled, .Codec(3))
                     }
                     v.text("rate-label", "Bitrate • ${s.bitrate} Mbps", sub)
+                    ui.kit.slider(mut v, "custom-bitrate", "Video bitrate in Mbps", s.bitrate.to_f32(), ui.kit.SliderSpec { min: 4.0, max: 100.0, step: 1.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Bitrate(value.to_u64()) })
                     v.row("rates", ui.Box { gap: 6.0 }) { mut v =>
                         option(mut v, "8", "8", s.bitrate == 8, disabled, .Bitrate(8))
                         option(mut v, "16", "16", s.bitrate == 16, disabled, .Bitrate(16))
