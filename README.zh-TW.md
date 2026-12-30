@@ -48,6 +48,8 @@ git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze
 
 **Blood 桌面幾何函式庫**：Linux x86-64／ARM64、Apple Silicon macOS 可執行 `bash scripts/build-local.sh blood-desktop`，輸出 `.so`／`.dylib`；Windows x64 可用 `./scripts/build-local.ps1 blood-desktop` 嘗試實驗性 `.dll` 建置，需有 Blood 與相容 MSVC 工具鏈。以上都只有幾何函式，尚無桌面 UI 或影音轉檔。
 
+**Blood WebAssembly 幾何模組**：安裝支援 wasm32 的 Clang、`wasm-ld` 與 Blood 後，執行 `bash scripts/build-local.sh blood-wasm`；Windows 可用 `./scripts/build-local.ps1 blood-wasm`，產出 `blood-core/out/wasm/desqueeze.wasm`。**目前 Web UI 尚未接入此模組。**
+
 **限制**：目前仍沒有原生 Linux／macOS／Windows／Mobile Linux 安裝版，也沒有可安裝的 iOS App／IPA；Android Termux、ARM64 Linux 的 SDK／AAPT2 主機相容性尚未驗證。完整 Blood 媒體轉檔引擎仍在開發中。詳見 [BUILDING.md](BUILDING.md)、[Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml)、[跨平台本地建置 CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml)。
 
 OpenDeSqueeze 是一個用途非常集中的 Android 小工具：把變形寬銀幕鏡頭拍出的 squeezed 照片與影片，在手機上直接做幾何校正。
