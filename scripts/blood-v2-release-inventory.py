@@ -9,6 +9,8 @@ expected={
  "OpenDeSqueeze-Android-Blood-native-debug.apk":{"AndroidManifest.xml","classes.dex","lib/arm64-v8a/libdesqueeze.so","lib/arm64-v8a/libdesqueeze_jni.so","lib/arm64-v8a/libods_android.so","lib/arm64-v8a/libods_pixels_jni.so"},
  "OpenDeSqueeze-iOS-Blood-native-unsigned.ipa":{"Payload/OpenDeSqueeze.app/Info.plist","Payload/OpenDeSqueeze.app/OpenDeSqueeze","Payload/OpenDeSqueeze.app/ThirdPartyLicenses/Blood-MIT.txt"},
  "OpenDeSqueeze-Web.zip":{"index.html","surface.wasm","desqueeze.wasm","media-host.js","runtime/host.js","runtime/LICENSE-Blood"},
+ "OpenDeSqueeze-Blood-v2-desktop-linux-x64.zip":{"OpenDeSqueeze-Blood-v2-desktop-linux-x64/ods-native","OpenDeSqueeze-Blood-v2-desktop-linux-x64/libdesqueeze.so","OpenDeSqueeze-Blood-v2-desktop-linux-x64/launch-native.sh","OpenDeSqueeze-Blood-v2-desktop-linux-x64/BUILD-RECEIPT.txt"},
+ "OpenDeSqueeze-Blood-v2-desktop-macos-arm64.zip":{"OpenDeSqueeze-Blood-v2-desktop-macos-arm64/ods-native","OpenDeSqueeze-Blood-v2-desktop-macos-arm64/libdesqueeze.dylib","OpenDeSqueeze-Blood-v2-desktop-macos-arm64/launch-native.sh","OpenDeSqueeze-Blood-v2-desktop-macos-arm64/BUILD-RECEIPT.txt"},
 }
 if set(p.name for p in root.iterdir())!=set(expected): raise SystemExit("Unexpected asset set")
 assets=[]
