@@ -21,7 +21,7 @@ test -f "$up/pkg/ui/android/AndroidApp.h"
 cp -R "$root/app/src/bloodUi/native/." "$stage/android/"
 cp -R "$root/blood-ui" "$stage/blood-ui"
 # .Path dependencies must be workspace members in Blood 0.0.26.
-printf 'Workspace { members: ["android", "blood-ui"] }\\n' > "$stage/workspace.blood"
+printf '%s\n' 'Workspace { members: ["android", "blood-ui"] }' > "$stage/workspace.blood"
 mkdir -p "$stage/android/android" "$stage/android/mac"
 cp "$up/pkg/ui/android/AndroidApp.h" "$stage/android/android/"
 cp -R "$up/pkg/ui/android/host" "$stage/android/android/"
