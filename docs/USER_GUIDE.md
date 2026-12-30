@@ -67,7 +67,7 @@ These are arithmetic examples from the code; successful encoding also requires t
 
 ## 4. Walkthrough: video with sound / 影片與聲音
 
-Select a **short SDR 8-bit CFR** test clip (e.g. 1920 × 1080 with audio). Keep the original and use a new destination. Start with **1.33×**, Preserve width OFF for the *Preserve height button* (that is, Keep width • reduce height) → expected 1920 × 812. For a 2× lens choose 2×, and choose the height-preserving mode only if the device can encode the larger 3840 × 1080 frame.
+Select a **short SDR 8-bit CFR** test clip (e.g. 1920 × 1080 with audio). Keep the original and use a new destination. Start with **1.33×**, **Preserve height OFF** (Keep width • reduce height) → expected 1920 × 812. For a 2× lens choose 2×, and choose the height-preserving mode only if the device can encode the larger 3840 × 1080 frame.
 
 Choose **H.264** and **16 Mbps** or **Auto** where needed, Retain audio on and HDR off. On iOS the native video adapter specifically accepts **Auto codec, default bitrate control 16 (platform chooses actual bitrate), Retain audio ON, HDR OFF**; H.264/HEVC/AV1 buttons and other custom rates are rejected. Web needs compatible WebCodecs plus the pinned CDN dependency; desktop SDR path rejects HDR/VFR/high bit depth. Android queries supported encoders; HEVC/AV1 are not universally available.
 
