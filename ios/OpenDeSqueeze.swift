@@ -9,6 +9,11 @@ import UniformTypeIdentifiers
 func odsWidth(_ width: UInt64, _ factor: UInt64, _ preserve: Bool) -> UInt64
 @_silgen_name("ods_output_height")
 func odsHeight(_ height: UInt64, _ factor: UInt64, _ preserve: Bool) -> UInt64
+#if BLOOD_UI_NATIVE
+@_silgen_name("ods_resample_u8")
+func odsResample(_ src: UnsafePointer<UInt8>, _ srcLen: Int, _ dst: UnsafeMutablePointer<UInt8>, _ dstLen: Int,
+                 _ sw: UInt64, _ sh: UInt64, _ ss: UInt64, _ dw: UInt64, _ dh: UInt64, _ ds: UInt64, _ channels: UInt64) -> Int32
+#endif
 
 private enum ConversionError: LocalizedError {
     case invalidImage, unsupportedMedia, dimensions, noVideo, unsupportedHDR, unsupportedExport, incompleteExport, audioLost
@@ -42,6 +47,7 @@ private struct Options: Sendable {
     let preserveHeight: Bool
     let imageFormat: ImageFormat
     let movieFormat: MovieFormat
+    var quality: Double = 0.95
 }
 private struct Input: Identifiable, Sendable {
     let id: UUID
@@ -80,6 +86,9 @@ private enum Converter {
         let width = rotated ? cg.height : cg.width
         let height = rotated ? cg.width : cg.height
         let (w, h) = try outputSize(width: width, height: height, options: options, video: false)
+#if BLOOD_UI_NATIVE
+        let result = try bloodPhoto(image, width: width, height: height, w: w, h: h, opaque: options.imageFormat == .jpeg)
+#else
         let size = CGSize(width: w, height: h)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -93,10 +102,62 @@ private enum Converter {
             }
             image.draw(in: CGRect(origin: .zero, size: size))
         }
-        guard let bytes = options.imageFormat == .png ? result.pngData() : result.jpegData(compressionQuality: 0.95),
+#endif
+        guard let bytes = options.imageFormat == .png ? result.pngData() : result.jpegData(compressionQuality: options.quality),
               !bytes.isEmpty else { throw ConversionError.invalidImage }
         try bytes.write(to: output, options: .atomic)
     }
+
+#if BLOOD_UI_NATIVE
+    // Decode/upright using UIKit; convert CGContext premultiplied pixels to the
+    // straight-alpha ABI used by Blood, then restore premultiplication for CGImage.
+    static func bloodPhoto(_ image: UIImage, width: Int, height: Int, w: Int, h: Int, opaque: Bool) throws -> UIImage {
+        guard width * height <= 20_000_000, w * h <= 20_000_000,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw ConversionError.dimensions }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        format.opaque = opaque
+        let size = CGSize(width: width, height: height)
+        let upright = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            if opaque { UIColor.black.setFill(); ctx.cgContext.fill(CGRect(origin: .zero, size: size)) }
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        guard let cg = upright.cgImage else { throw ConversionError.invalidImage }
+        let bitmap = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        var src = [UInt8](repeating: 0, count: width * height * 4)
+        let decoded = src.withUnsafeMutableBytes { bytes -> Bool in
+            guard let ctx = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                      bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: bitmap) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard decoded else { throw ConversionError.invalidImage }
+        for i in stride(from: 0, to: src.count, by: 4) {
+            let a = Int(src[i+3])
+            if a > 0 && a < 255 {
+                for k in 0..<3 { src[i+k] = UInt8(min(255, (Int(src[i+k]) * 255 + a/2) / a)) }
+            }
+        }
+        var dst = [UInt8](repeating: 0, count: w * h * 4)
+        let result = src.withUnsafeBufferPointer { input in
+            dst.withUnsafeMutableBufferPointer { output in
+                odsResample(input.baseAddress!, input.count, output.baseAddress!, output.count,
+                            UInt64(width), UInt64(height), UInt64(width * 4), UInt64(w), UInt64(h), UInt64(w * 4), 4)
+            }
+        }
+        guard result == 1 else { throw ConversionError.invalidImage }
+        for i in stride(from: 0, to: dst.count, by: 4) {
+            let a = Int(dst[i+3])
+            for k in 0..<3 { dst[i+k] = UInt8((Int(dst[i+k]) * a + 127) / 255) }
+        }
+        guard let provider = CGDataProvider(data: Data(dst) as CFData),
+              let output = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                                    space: space, bitmapInfo: CGBitmapInfo(rawValue: bitmap), provider: provider,
+                                    decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { throw ConversionError.invalidImage }
+        return UIImage(cgImage: output, scale: 1, orientation: .up)
+    }
+#endif
 
     static func movie(_ input: URL, output: URL, options: Options) async throws {
         let asset = AVURLAsset(url: input)
@@ -174,6 +235,28 @@ struct ConverterView: View {
     @State private var status = "Choose photos or videos"
     @State private var sessionDir: URL?
     var body: some View {
+#if BLOOD_UI_NATIVE
+        BloodNativeSurface(selection: inputs.isEmpty ? "" : "\(inputs.count) selected",
+                           status: status, busy: busy)
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.image, .movie], allowsMultipleSelection: true) { load($0) }
+            .onReceive(NotificationCenter.default.publisher(for: .init("ODSNativeBloodCommand"))) { notification in
+                guard let command = notification.userInfo?["command"] as? NSNumber else { return }
+                if command.uint32Value == 1, !busy {
+                    importing = true
+                } else if command.uint32Value == 2, !busy {
+                    guard let payload = notification.userInfo?["payload"] as? String else {
+                        status = "Invalid Blood export request"; return
+                    }
+                    do { convert(override: try BloodExportRequest.parse(payload, containsMovie: inputs.contains { $0.movie })) }
+                    catch { status = error.localizedDescription }
+                }
+            }
+            .sheet(isPresented: $showResults) {
+                if !outputs.isEmpty {
+                    ShareResults(urls: outputs.map(\.url))
+                }
+            }
+#else
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -234,7 +317,12 @@ struct ConverterView: View {
         }.fileImporter(isPresented: $importing, allowedContentTypes: [.image, .movie], allowsMultipleSelection: true) { selection in
             load(selection)
         }
+#endif
     }
+
+#if BLOOD_UI_NATIVE
+    @State private var showResults = false
+#endif
 
     private func load(_ selection: Result<[URL], Error>) {
         do {
@@ -270,10 +358,10 @@ struct ConverterView: View {
         } catch { status = error.localizedDescription }
     }
 
-    private func convert() {
-        guard !busy, let dir = sessionDir else { return }
+    private func convert(override: Options? = nil) {
+        guard !busy, !inputs.isEmpty, let dir = sessionDir else { return }
         busy = true
-        let options = Options(factor: factor, preserveHeight: preserve, imageFormat: imageFormat, movieFormat: movieFormat)
+        let options = override ?? Options(factor: factor, preserveHeight: preserve, imageFormat: imageFormat, movieFormat: movieFormat)
         let jobs = inputs
         let resultDir = dir.appendingPathComponent(UUID().uuidString, isDirectory: true)
         outputs = []
@@ -300,6 +388,76 @@ struct ConverterView: View {
                 }
             }
             status = "\(outputs.count)/\(jobs.count) exported" + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
+#if BLOOD_UI_NATIVE
+            if jobs.contains(where: { $0.movie }) { status += "\nVideo bitrate is selected by AVFoundation, not forced to 16 Mbps." }
+#endif
+#if BLOOD_UI_NATIVE
+            showResults = !outputs.isEmpty
+#endif
         }
     }
 }
+
+#if BLOOD_UI_NATIVE
+// The SwiftUI system wrappers only provide Files and share sheets. The application's
+// controls are rendered/handled by the shared Blood state machine and ui.ios.Surface.
+private struct BloodExportRequest {
+    struct Invalid: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+    static func parse(_ payload: String, containsMovie: Bool) throws -> Options {
+        let fields = payload.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        guard fields.count == 8, let factor = Int(fields[0]), (1010...3000).contains(factor),
+              ["0", "1"].contains(fields[1]), let quality = Int(fields[3]), (80...100).contains(quality),
+              ["AUTO", "AVC", "HEVC", "AV1"].contains(fields[4]),
+              let bitrate = Int(fields[5]), bitrate > 0,
+              ["0", "1"].contains(fields[6]), ["0", "1"].contains(fields[7]) else {
+            throw Invalid(message: "Invalid Blood export options; no files changed.")
+        }
+        let format: ImageFormat
+        switch fields[2] {
+        case "PNG": format = .png
+        case "JPEG": format = .jpeg
+        case "WEBP": throw Invalid(message: "WebP output is not supported by this iOS adapter.")
+        default: throw Invalid(message: "Unsupported photo format.")
+        }
+        // AVAssetExportSession does not promise a selectable encoder/bitrate or HDR preservation.
+        // Never pretend an unsupported selection was honored.
+        if containsMovie && (fields[4] != "AUTO" || bitrate != 16 || fields[6] != "1" || fields[7] != "0") {
+            throw Invalid(message: "iOS video preview supports AUTO codec, platform bitrate (16 Mbps control default), audio retained, SDR only.")
+        }
+        return Options(factor: Double(factor) / 1000, preserveHeight: fields[1] == "1",
+                       imageFormat: format, movieFormat: .mp4, quality: Double(quality) / 100)
+    }
+}
+
+private struct BloodNativeSurface: UIViewControllerRepresentable {
+    let selection: String
+    let status: String
+    let busy: Bool
+    final class Coordinator {
+        var last: [UInt32: String] = [:]
+    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIViewController(context: Context) -> BloodViewController {
+        BloodViewController(snapshotURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("ODS-Blood-no-snapshot"))
+    }
+    func updateUIViewController(_ controller: BloodViewController, context: Context) {
+        for (code, payload) in [(UInt32(101), selection), (UInt32(102), status), (UInt32(103), busy ? "1" : "0")] {
+            if context.coordinator.last[code] == payload { continue }
+            controller.postExternalCode(code, payload: Data(payload.utf8))
+            context.coordinator.last[code] = payload
+        }
+    }
+}
+
+private struct ShareResults: UIViewControllerRepresentable {
+    let urls: [URL]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: urls, applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+#endif

@@ -1,0 +1,11 @@
+Package {
+    name: "ods_ios"
+    toolchain: "0.0.26"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
+        Dep { name: "ods", source: .Path { path: "../blood-ui" }, allow_ffi: true }
+    ]
+    ffi: Ffi { symbols: ["blood_ios_open", "blood_ios_event", "blood_ios_close",
+                          "blood_ios_snapshot", "ods_ios_host_command",
+                          "ods_output_width", "ods_output_height", "ods_resample_u8"] }
+}
