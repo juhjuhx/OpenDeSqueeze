@@ -18,6 +18,7 @@ mkdir -p "$stage/runtime" "$stage/assets" dist
 cp web/blood/index.html web/blood/media-host.js "$stage/"
 cp web/manifest.webmanifest web/LICENSE "$stage/"
 cp web/assets/icon.svg "$stage/assets/"
+python3 scripts/test-brand-icons.py --web-stage "$stage"
 cp "$upstream/LICENSE" "$stage/runtime/LICENSE-Blood"
 for name in abi editor host render trap window; do cp "$upstream/pkg/ui/web/js/$name.js" "$stage/runtime/"; done
 shader="$(find "$upstream/pkg" -name 'ui.wgsl' -type f -print -quit)"

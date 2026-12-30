@@ -10,8 +10,8 @@ android {
         applicationId = "io.opendesqueeze"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-preview"
+        versionCode = 3
+        versionName = "0.2.1"
         buildConfigField("boolean", "BLOOD_UI_DEFAULT", (System.getenv("ODS_REQUIRE_BLOOD_UI") == "1").toString())
         buildConfigField("boolean", "REQUIRE_BLOOD_PIXELS", (System.getenv("ODS_REQUIRE_BLOOD_PIXELS") == "1").toString())
     }
