@@ -1,0 +1,338 @@
+{
+  "artifact": 18245207152,
+  "run": 52761566417,
+  "archive_sha256": "ac46bd7e050128dd8d7967c055bf7cd3fd0460542577877d505333ef8eae8a66",
+  "tested_ui_blob": "67e4b4c3dabf3b874979276ae7bdacf9ef40cad3",
+  "viewports": {
+    "360": {
+      "receipt": {
+        "source_sha": "01c2e5a77a3d981e073b1595b5d1eed970fd9c9b",
+        "head_sha": null,
+        "run_id": "52761566417",
+        "viewport": {
+          "width": 360,
+          "height": 850
+        },
+        "browser": "141.0.7390.37",
+        "fixture": "generated red/blue PNG, not user media",
+        "source_dimensions": [
+          16,
+          16
+        ],
+        "output_dimensions": [
+          16,
+          12
+        ],
+        "actual_download": "synthetic-16_desqueezed.jpg",
+        "result": "PASS",
+        "files": {
+          "synthetic-16.png": {
+            "bytes": 127,
+            "sha256": "fdcd7d2ae615ce9b1c4ea6cfcdd8a44b09dbf06f298e205b02d2c26200bc313e"
+          },
+          "synthetic-16_desqueezed.jpg": {
+            "bytes": 780,
+            "sha256": "086930ff8c86186a5aa813dba684047bb41391dbb222d3120fc7b1e8b479c582"
+          },
+          "web-ui-result.png": {
+            "bytes": 53411,
+            "sha256": "7fa9c754c2aa0f92d7cd4224f5f520edefba3b5a19714b400ca1c6dab1073c58"
+          },
+          "web-ui-selected.png": {
+            "bytes": 51741,
+            "sha256": "b322db24f37c56387be5f266096799635c836da6e19d77beaf1639c46f74c202"
+          },
+          "web-ui-start.png": {
+            "bytes": 49881,
+            "sha256": "da80fdd97e70a128a8af05a029db9814e8da5c9fd358a755a9c8e3cd6e584b55"
+          }
+        }
+      },
+      "layout_probe": {
+        "OpenDeSqueeze": {
+          "text": "OpenDeSqueeze",
+          "font": "600 22px system-ui, sans-serif",
+          "x": 16,
+          "y": 16,
+          "w": 308,
+          "h": 28,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 17,
+          "actualRight": 218.1171875,
+          "left": 16,
+          "right": 324,
+          "canvasWidth": 340,
+          "scale": 1,
+          "ok": true
+        },
+        "1.33\u00d7": {
+          "text": "1.33\u00d7",
+          "font": "500 14px system-ui, sans-serif",
+          "x": 140.66665649414062,
+          "y": 371,
+          "w": 58.666664123535156,
+          "h": 22,
+          "bounds": {
+            "0": 16,
+            "1": 76,
+            "2": 308,
+            "3": 576
+          },
+          "actualLeft": 149.5488166809082,
+          "actualRight": 189.7206916809082,
+          "left": 140.66665649414062,
+          "right": 199.33332061767578,
+          "canvasWidth": 340,
+          "scale": 1,
+          "ok": true
+        },
+        "STATUS": {
+          "text": "STATUS",
+          "font": "13px system-ui, sans-serif",
+          "x": 28,
+          "y": 676,
+          "w": 284,
+          "h": 20,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 28,
+          "actualRight": 76.5234375,
+          "left": 28,
+          "right": 312,
+          "canvasWidth": 340,
+          "scale": 1,
+          "ok": true
+        }
+      }
+    },
+    "440": {
+      "receipt": {
+        "source_sha": "01c2e5a77a3d981e073b1595b5d1eed970fd9c9b",
+        "head_sha": null,
+        "run_id": "52761566417",
+        "viewport": {
+          "width": 440,
+          "height": 850
+        },
+        "browser": "141.0.7390.37",
+        "fixture": "generated red/blue PNG, not user media",
+        "source_dimensions": [
+          16,
+          16
+        ],
+        "output_dimensions": [
+          16,
+          12
+        ],
+        "actual_download": "synthetic-16_desqueezed.jpg",
+        "result": "PASS",
+        "files": {
+          "synthetic-16.png": {
+            "bytes": 127,
+            "sha256": "fdcd7d2ae615ce9b1c4ea6cfcdd8a44b09dbf06f298e205b02d2c26200bc313e"
+          },
+          "synthetic-16_desqueezed.jpg": {
+            "bytes": 780,
+            "sha256": "086930ff8c86186a5aa813dba684047bb41391dbb222d3120fc7b1e8b479c582"
+          },
+          "web-ui-result.png": {
+            "bytes": 54646,
+            "sha256": "e5bcd566baba3beda9603d81d5ddbc5869722447f71ef3de02f6c1f707a61290"
+          },
+          "web-ui-selected.png": {
+            "bytes": 53123,
+            "sha256": "878619f7b5dc03858994842412879b2169493baa04fc708ae0bb020265cce6b6"
+          },
+          "web-ui-start.png": {
+            "bytes": 51036,
+            "sha256": "3ccfdafa16d3646982e02fcd8670e3743752ad1af9e43112de287fd81093d75b"
+          }
+        }
+      },
+      "layout_probe": {
+        "OpenDeSqueeze": {
+          "text": "OpenDeSqueeze",
+          "font": "600 22px system-ui, sans-serif",
+          "x": 16,
+          "y": 16,
+          "w": 388,
+          "h": 28,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 17,
+          "actualRight": 218.1171875,
+          "left": 16,
+          "right": 404,
+          "canvasWidth": 420,
+          "scale": 1,
+          "ok": true
+        },
+        "1.33\u00d7": {
+          "text": "1.33\u00d7",
+          "font": "500 14px system-ui, sans-serif",
+          "x": 167.33334350585938,
+          "y": 355,
+          "w": 85.33333587646484,
+          "h": 22,
+          "bounds": {
+            "0": 16,
+            "1": 76,
+            "2": 388,
+            "3": 576
+          },
+          "actualLeft": 189.5488395690918,
+          "actualRight": 229.7207145690918,
+          "left": 167.33334350585938,
+          "right": 252.66667938232422,
+          "canvasWidth": 420,
+          "scale": 1,
+          "ok": true
+        },
+        "STATUS": {
+          "text": "STATUS",
+          "font": "13px system-ui, sans-serif",
+          "x": 28,
+          "y": 676,
+          "w": 364,
+          "h": 20,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 28,
+          "actualRight": 76.5234375,
+          "left": 28,
+          "right": 392,
+          "canvasWidth": 420,
+          "scale": 1,
+          "ok": true
+        }
+      }
+    },
+    "1280": {
+      "receipt": {
+        "source_sha": "01c2e5a77a3d981e073b1595b5d1eed970fd9c9b",
+        "head_sha": null,
+        "run_id": "52761566417",
+        "viewport": {
+          "width": 1280,
+          "height": 850
+        },
+        "browser": "141.0.7390.37",
+        "fixture": "generated red/blue PNG, not user media",
+        "source_dimensions": [
+          16,
+          16
+        ],
+        "output_dimensions": [
+          16,
+          12
+        ],
+        "actual_download": "synthetic-16_desqueezed.jpg",
+        "result": "PASS",
+        "files": {
+          "synthetic-16.png": {
+            "bytes": 127,
+            "sha256": "fdcd7d2ae615ce9b1c4ea6cfcdd8a44b09dbf06f298e205b02d2c26200bc313e"
+          },
+          "synthetic-16_desqueezed.jpg": {
+            "bytes": 780,
+            "sha256": "086930ff8c86186a5aa813dba684047bb41391dbb222d3120fc7b1e8b479c582"
+          },
+          "web-ui-result.png": {
+            "bytes": 60509,
+            "sha256": "3a8d1d65c019a3dddf45e673bd9435010e94d947407c7c3e82ca426abbe1de54"
+          },
+          "web-ui-selected.png": {
+            "bytes": 58668,
+            "sha256": "05f47cc62a1a6947429a5ac3712eed7d9e17a2d9dc1103c96577c7ca511b381f"
+          },
+          "web-ui-start.png": {
+            "bytes": 56627,
+            "sha256": "11d944eabac75f5482f18d82f8faca05dc4a84fe7245c82a352369258e92f3a7"
+          }
+        }
+      },
+      "layout_probe": {
+        "OpenDeSqueeze": {
+          "text": "OpenDeSqueeze",
+          "font": "600 22px system-ui, sans-serif",
+          "x": 16,
+          "y": 16,
+          "w": 508,
+          "h": 28,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 17,
+          "actualRight": 218.1171875,
+          "left": 16,
+          "right": 524,
+          "canvasWidth": 540,
+          "scale": 1,
+          "ok": true
+        },
+        "1.33\u00d7": {
+          "text": "1.33\u00d7",
+          "font": "500 14px system-ui, sans-serif",
+          "x": 207.3333282470703,
+          "y": 355,
+          "w": 125.33332824707031,
+          "h": 22,
+          "bounds": {
+            "0": 16,
+            "1": 76,
+            "2": 508,
+            "3": 576
+          },
+          "actualLeft": 249.54882049560547,
+          "actualRight": 289.72069549560547,
+          "left": 207.3333282470703,
+          "right": 332.6666564941406,
+          "canvasWidth": 540,
+          "scale": 1,
+          "ok": true
+        },
+        "STATUS": {
+          "text": "STATUS",
+          "font": "13px system-ui, sans-serif",
+          "x": 28,
+          "y": 676,
+          "w": 484,
+          "h": 20,
+          "bounds": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "actualLeft": 28,
+          "actualRight": 76.5234375,
+          "left": 28,
+          "right": 512,
+          "canvasWidth": 540,
+          "scale": 1,
+          "ok": true
+        }
+      }
+    }
+  }
+}

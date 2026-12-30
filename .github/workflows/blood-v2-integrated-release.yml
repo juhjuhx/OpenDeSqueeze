@@ -244,8 +244,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            tag="v0.2.0-rc.${GITHUB_RUN_NUMBER}"
-            title="OpenDeSqueeze 0.2.0 RC ${GITHUB_RUN_NUMBER} · Blood V2"
+            tag="v0.2.1-rc.${GITHUB_RUN_NUMBER}"
+            title="OpenDeSqueeze 0.2.1 RC ${GITHUB_RUN_NUMBER} · Blood V2"
           else
             tag="preview-bloodv2-${GITHUB_SHA}"
             title="OpenDeSqueeze Blood V2 preview ${GITHUB_SHA:0:7}"

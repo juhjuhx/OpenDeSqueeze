@@ -1,8 +1,8 @@
 <div align="center">
-<img src="assets/opendesqueeze-banner.svg" width="780" alt="OpenDeSqueeze 變形鏡頭工具">
-<h1>OpenDeSqueeze · Blood V2</h1>
+<img src="assets/opendesqueeze-banner.png" width="780" alt="OpenDeSqueeze 變形鏡頭工具">
+<h1>OpenDeSqueeze · Blood V2 · 0.2.1</h1>
 <p>本機處理的變形鏡頭照片及影片還原 · 共用 Blood 介面與像素核心</p>
-<p><a href="README.md">English</a> · <a href="BUILDING.md">原始碼建置</a> · <a href="https://github.com/juhjuhx/OpenDeSqueeze/releases">下載</a></p>
+<p><a href="README.md">English</a> · <a href="BUILDING.md">原始碼建置</a> · <a href="https://github.com/juhjuhx/OpenDeSqueeze/releases/latest">下載</a></p>
 </div>
 
 使用變形鏡頭拍攝後，選擇倍率、保持寬度或高度並匯出新檔案，無需將媒體上傳到伺服器。V2 的共用畫面、狀態、畫幅及有邊界檢查的 RGB/RGBA 像素重採樣以 Blood 實作；選檔、影音解碼與編碼仍由各平台原生 API 負責。
@@ -13,10 +13,18 @@
 
 <table>
 <tr><th>尚未選擇檔案</th><th>合成照片匯出成功</th></tr>
-<tr><td><img src="docs/assets/web-ui-start.png" width="260" alt="實際 Blood Web UI 尚未選擇媒體，匯出按鈕停用"></td><td><img src="docs/assets/web-ui-result.png" width="260" alt="實際 Blood Web UI 合成照片匯出成功，顯示 1 成功與 JPEG 下載連結"></td></tr>
+<tr><td><img src="docs/assets/web-ui-fixed-440-start.png" width="260" alt="實際 Blood Web UI 尚未選擇媒體，匯出按鈕停用"></td><td><img src="docs/assets/web-ui-fixed-440-result.png" width="260" alt="實際 Blood Web UI 合成照片匯出成功，顯示 1 成功與 JPEG 下載連結"></td></tr>
 </table>
 
-以上為 [GitHub-hosted Chromium 實際 smoke 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373) 原始未修飾截圖，只有程式產生的紅／藍測試素材。440px 窄畫面有部分文字截斷，影片設定需要在操作區往下滑；這是實際 Web 渲染，不代表手機／桌面原生畫面已驗收。[完整截圖證據與合成圖輸入輸出](docs/USER_GUIDE.md#real-web-capture--實際-web-畫面)。
+上圖為修正後的 [GitHub-hosted Chromium 實測 52761566417](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52761566417) 原始未修飾截圖。360、440、1280px 均驗過完整標題、1.33×、STATUS 並實際匯出合成 PNG → JPEG（16×12）。影片設定仍需在操作區下滑；這是 Web 版的實測，不代表手機／桌面原生畫面已驗收。[三種寬度、截圖及證據](docs/USER_GUIDE.md#real-web-capture--實際-web-畫面)。
+
+### 修正前歷史操作錄影（6 秒、無聲）
+
+[<img src="docs/assets/web-ui-demo-preview.gif" width="320" alt="真實 Web 操作錄影：選擇合成 PNG、保持寬度、1.33 倍、匯出並下載 JPEG">](docs/assets/web-ui-demo.webm)
+
+[下載原始 WebM 錄影（330 KiB）](docs/assets/web-ui-demo.webm) · [GitHub Actions 實測紀錄](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52759987986) · [錄影來源與雜湊](docs/assets/web-ui-video-evidence.json)。
+
+影片為實際 Chromium 選檔與匯出過程；程式生成的 16×16 PNG 轉為 16×12 JPEG，非真實人物或客戶素材，非原生手機／桌面驗收。動畫為原錄影降採樣預覽（無聲），440px 原始視窗部分文字截斷如實保留；此錄影早於上述窄版修正，不是 0.2.1 修正後畫面。
 
 ### 控制元件示意
 
@@ -46,7 +54,7 @@ Android 匯出至 Pictures/OpenDeSqueeze 或 Movies/OpenDeSqueeze；Web 表單�
 
 ## 下載與安裝
 
-到 [GitHub Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases) 選最新版 **Blood V2 發行候選**（`v0.2.0-rc.*`）與同一版本的 `manifest.json`、`SHA256SUMS`。既有驗過的版本：[Blood V2 b2d2a68](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70)。版本化 RC 由同一份原始碼於 GitHub 建置；綠色 CI 不代表真機、商業驗收已過。
+本分支為 **Blood V2 0.2.1 發行候選原始碼**，Android 0.2.1/code 3、iOS 0.2.1/build 2；在完整 CI 與正式發行完成前，不代表 0.2.1 已可下載。請從 [最新正式發行](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) 下載既有版本（已知公開版 [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0)），或從 [完整發行清單](https://github.com/juhjuhx/OpenDeSqueeze/releases) 選實際出現的 `v0.2.1-rc.*` 與同版 `manifest.json`、`SHA256SUMS`。CI 綠色不是實機、正式簽章或商業驗收。
 
 | 平台 | 下載檔案 | 安裝與限制 |
 | --- | --- | --- |
@@ -66,7 +74,7 @@ shasum -a 256 -c SHA256SUMS      # macOS
 
 Windows PowerShell 可用 `Get-FileHash -Algorithm SHA256 .\OpenDeSqueeze-Web.zip`，與檔案對應的 digest 比對。只下載單一平台檔案時，比對其單項 digest 即可。
 
-**Android 更新注意：** 不要為了強制更新而解除安裝。先備份匯出圖像、影片及應用設定。套件 ID `io.opendesqueeze`，versionCode 2 / versionName 0.2.0-preview。用 `apksigner verify --print-certs file.apk` 核對新舊簽章；不同 debug 金鑰不能覆蓋安裝。正式更新管道需要固定簽章金鑰與真實舊版本升級測試。
+**Android 更新注意：** 不要為了強制更新而解除安裝。先備份匯出圖像、影片及應用設定。套件 ID `io.opendesqueeze`，versionCode 3 / versionName 0.2.1。用 `apksigner verify --print-certs file.apk` 核對新舊簽章；不同 debug 金鑰不能覆蓋安裝。正式更新管道需要固定簽章金鑰與真實舊版本升級測試。
 
 **Web 快速使用：**
 
@@ -92,7 +100,7 @@ Windows 改用 `py -3 -m http.server 8765 --bind 127.0.0.1 --directory <解壓�
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70  # 已知 tag 範例，開發 main 時略過
+git switch --detach v0.2.0  # 已發布 tag 範例；0.2.1 請選實際發行的 tag 或開發分支
 ```
 
 先安裝 [Blood 0.0.26](https://blood-lang.org/) 與目標平台相依工具。詳細設定、命令、驗證與輸出路徑請見 [BUILDING.md（含中文指南）](BUILDING.md)。
@@ -108,6 +116,56 @@ git switch --detach preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70  # 
 
 Windows 可直接使用已驗證的 Web ZIP。簡易 `build-local.sh web` 或 `build-local.ps1 web` 是保留的舊版 PWA，**不是** Blood V2 WASM UI。原生 Windows、Termux、Linux ARM64 需額外驗證。
 
+### 各平台快速建置（不用展開）
+
+先完成下方完整指令的環境安裝；下列直接從 repo 根目錄執行，並以各平台實際工具鏈為準。
+
+#### Android ARM64（Linux SDK/NDK、JDK 17、Gradle 9.5.0）
+
+```sh
+bash scripts/build-blood-ui-android.sh
+ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android
+# app/build/outputs/apk/debug/app-debug.apk
+```
+
+#### iOS ARM64（Apple Silicon macOS / Xcode）
+
+```sh
+bash ios/blood-host/build.sh
+# dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+```
+
+#### Web（Node 22、Clang + wasm-ld）
+
+```sh
+bash scripts/build-blood-web.sh
+# dist/OpenDeSqueeze-Web.zip
+```
+
+#### macOS ARM64（Xcode CLT、Python/Pillow、FFmpeg）
+
+```sh
+BLOOD_CPU=generic bash scripts/build-blood-desktop-ui.sh --build-only
+bash scripts/build-blood-desktop-ui.sh
+# desktop/ods-native
+```
+
+#### Linux x86-64（Clang 19、wgpu-native、Python/Pillow、FFmpeg）
+
+```sh
+BLOOD_CC=clang-19 BLOOD_CPU=generic bash scripts/build-blood-desktop-ui.sh --build-only
+BLOOD_CC=clang-19 bash scripts/build-blood-desktop-ui.sh
+# desktop/ods-native
+```
+
+#### Windows x64（預覽用途建議 Web；原生幾何 DLL 未驗收）
+
+```powershell
+$env:BLOOD_TOOLCHAIN = "0.0.26"
+.\scripts\build-local.ps1 blood-desktop
+# blood-core/out/desktop/desqueeze.dll
+```
+
 ### 可直接複製的完整編譯指令
 
 下方直接列出整合 GitHub Actions 所使用的建置路徑；按目標安裝必要工具。更多環境差異與錯誤復原請參考 [BUILDING.md](BUILDING.md)。
@@ -120,7 +178,7 @@ Linux/macOS 需 Git、Bash、Python 3。下方已知預覽 tag 是可重現的�
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-TAG=preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70
+TAG=v0.2.0 # 已知已發布；0.2.1 實際發布後可改用 v0.2.1 或已存在的 RC tag
 git switch --detach "$TAG"  # 開發 main 時略過
 curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
 # 確認官方安裝腳本內容後再執行。

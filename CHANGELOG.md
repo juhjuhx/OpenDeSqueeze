@@ -2,12 +2,19 @@
 
 All notable project changes should be recorded here.
 
-## [Unreleased]
+## [Unreleased] — 0.2.1 candidate
+
+### Added / Changed
+
+- Original near-black/amber brand mark and banner, matching Android resolved launcher icon, iOS bundle icons, and Web PWA icon/cache revision.
+- Android version 0.2.1/code 3; iOS version 0.2.1/build 2.
+- Corrected Web title, lens-factor and STATUS glyph bounds; isolated hosted 360/440/1280 px export smoke passed.
+- Bilingual build instructions, historical actual silent UI recording and corrected Web screenshot evidence.
+- Versioned five-platform GitHub release-candidate workflow; actual 0.2.1 publication requires integrated gates.
 
 ### Planned
 
 - Stable release signing.
-- GitHub Releases workflow.
 - More real-device codec compatibility data.
 - Better HDR/10-bit validation.
 - Expanded UI polish and accessibility.

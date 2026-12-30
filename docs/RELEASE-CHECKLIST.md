@@ -1,6 +1,6 @@
 # OpenDeSqueeze Blood V2 release acceptance
 
-A versioned **release candidate** (`v0.2.0-rc.*`) is a pre-release, not a stable release. The existing historical v0.1.1 and all SHA-specific previews remain immutable.
+A versioned **release candidate** (`v0.2.1-rc.*`) is a pre-release, not a stable release. The existing published v0.2.0, historical v0.1.1 and all SHA-specific previews remain immutable.
 
 ## Release candidate — automated
 

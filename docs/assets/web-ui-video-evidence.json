@@ -1,0 +1,137 @@
+{
+  "source_sha": "9f99967c3a5578f9637e7577d1a682ebffbd4b6c",
+  "head_sha": "9f99967c3a5578f9637e7577d1a682ebffbd4b6c",
+  "run_id": "52759987986",
+  "recording": "actual browser context WebM, silent",
+  "viewport": {
+    "width": 440,
+    "height": 850
+  },
+  "browser": "141.0.7390.37",
+  "fixture": "generated red/blue PNG, not user media",
+  "source_dimensions": [
+    16,
+    16
+  ],
+  "output_dimensions": [
+    16,
+    12
+  ],
+  "actual_download": "synthetic-16_desqueezed.jpg",
+  "result": "PASS",
+  "files": {
+    "synthetic-16.png": {
+      "bytes": 127,
+      "sha256": "fdcd7d2ae615ce9b1c4ea6cfcdd8a44b09dbf06f298e205b02d2c26200bc313e"
+    },
+    "synthetic-16_desqueezed.jpg": {
+      "bytes": 780,
+      "sha256": "086930ff8c86186a5aa813dba684047bb41391dbb222d3120fc7b1e8b479c582"
+    },
+    "web-ui-demo.webm": {
+      "bytes": 337769,
+      "sha256": "195036e3211b0261c5dd86689ededbfa32fcc54f438d907a788baca906658225"
+    },
+    "web-ui-result.png": {
+      "bytes": 54250,
+      "sha256": "1eaee9fff6c533e96202da911e5902d8ef0195449b305a98c7ae16f5e2863501"
+    },
+    "web-ui-selected.png": {
+      "bytes": 52790,
+      "sha256": "e5ba02aa03e82a163a71399bcf04e5914669b1d262539274400556870ac29aec"
+    },
+    "web-ui-start.png": {
+      "bytes": 50652,
+      "sha256": "34b28d5f421582c5566c8bb7dae7d1b789f8b7010ba1522ecef57eaac3c133b2"
+    }
+  },
+  "video_probe": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "vp8",
+        "codec_long_name": "On2 VP8",
+        "profile": "0",
+        "codec_type": "video",
+        "codec_tag_string": "[0][0][0][0]",
+        "codec_tag": "0x0000",
+        "width": 440,
+        "height": 850,
+        "coded_width": 440,
+        "coded_height": 850,
+        "closed_captions": 0,
+        "film_grain": 0,
+        "has_b_frames": 0,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "44:85",
+        "pix_fmt": "yuv420p",
+        "level": -99,
+        "chroma_location": "center",
+        "field_order": "progressive",
+        "refs": 1,
+        "r_frame_rate": "25/1",
+        "avg_frame_rate": "25/1",
+        "time_base": "1/1000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "disposition": {
+          "default": 0,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0
+        },
+        "tags": {
+          "ENCODER": "Lavc61.3.100 libvpx",
+          "DURATION": "00:00:06.160000000"
+        }
+      }
+    ],
+    "format": {
+      "filename": "web-ui-demo.webm",
+      "nb_streams": 1,
+      "nb_programs": 0,
+      "format_name": "matroska,webm",
+      "format_long_name": "Matroska / WebM",
+      "start_time": "0.000000",
+      "duration": "6.160000",
+      "size": "337769",
+      "bit_rate": "438661",
+      "probe_score": 100,
+      "tags": {
+        "ENCODER": "Lavf61.1.100"
+      }
+    }
+  },
+  "artifact": {
+    "id": 18244826667,
+    "run_id": 52759987986,
+    "archive_sha256": "9d5027661e4023b9e229fa2e5006ceb0a181b81582b09fdefafc11c10b01cc90",
+    "workflow_job_id": 163298022907
+  },
+  "derived_preview": {
+    "name": "web-ui-demo-preview.gif",
+    "sha256": "db599f9c29d7b727770f180f4ae98116f669ad18445ea396e83568f1593e3627",
+    "bytes": 577629,
+    "ffmpeg_filter": "fps=5,scale=320:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=48[p];[s1][p]paletteuse=dither=none"
+  },
+  "limits": [
+    "No native OS picker overlay in browser recording",
+    "No physical devices or video transcode certified",
+    "Narrow text clipping preserved",
+    "Synthetic generated fixture only"
+  ]
+}

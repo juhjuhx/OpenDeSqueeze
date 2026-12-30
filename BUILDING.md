@@ -1,10 +1,10 @@
 # Build OpenDeSqueeze Blood V2 / 自行編譯
 
-These are the current Blood V2 commands, reconciled with the [integrated GitHub Actions workflow](.github/workflows/blood-v2-integrated-release.yml). The prior geometry-only preview remains a compatibility path, not the V2 build procedure. Production signing and physical-device validation are separate.
+These are the Blood V2 0.2.1 candidate build commands (not a publication claim), reconciled with the [integrated GitHub Actions workflow](.github/workflows/blood-v2-integrated-release.yml). The prior geometry-only preview remains a compatibility path, not the V2 build procedure. Production signing and physical-device validation are separate.
 
 ## Source and toolchain / 原始碼與工具鏈
 
-1. Clone the repository and select an existing [release tag](https://github.com/juhjuhx/OpenDeSqueeze/releases), or stay on main for development.
+1. Clone the repository and select an existing [release tag](https://github.com/juhjuhx/OpenDeSqueeze/releases) ([latest published release](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest)), or stay on main for development.
 
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
@@ -54,13 +54,13 @@ Output: `app/build/outputs/apk/debug/app-debug.apk`.
 unzip -l app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The APK must contain `libdesqueeze.so`, `libdesqueeze_jni.so`, `libods_android.so`, `libods_pixels_jni.so` under `lib/arm64-v8a/`. CI additionally verifies the launcher and both native UI/pixel flags. `bash scripts/build-local.sh android` without native flags builds the compatibility path and is not proof of V2 integration. Android Studio can open the project with SDK 36 and JDK 17 after staging both native libraries via these scripts; use the complete native command to produce an equivalent candidate.
+The 0.2.1 build also checks compiled launcher icon and exact version through `scripts/test-brand-icons.py`; the native iOS build checks bundle 0.2.1/build 2 and actual icon payload. The APK must contain `libdesqueeze.so`, `libdesqueeze_jni.so`, `libods_android.so`, `libods_pixels_jni.so` under `lib/arm64-v8a/`. CI additionally verifies the launcher and both native UI/pixel flags. `bash scripts/build-local.sh android` without native flags builds the compatibility path and is not proof of V2 integration. Android Studio can open the project with SDK 36 and JDK 17 after staging both native libraries via these scripts; use the complete native command to produce an equivalent candidate.
 
 中文：先設定真正的 SDK、NDK 路徑，裝 JDK 17、Gradle 9.5.0、API 36 和 36.0.0 Build Tools；先跑原生 UI staging，再帶四個 ODS flags 編譯，確認四個 ARM64 動態函式庫、簽章與 16KiB ZIP alignment。16KiB 實機是否能正常運作依舊需真機驗收。不使用舊版無 flags 指令當作 V2 交付。
 
 ### Android installation and upgrade / 安裝與更新
 
-Install via system APK installer or authorized `adb install -r app/build/outputs/apk/debug/app-debug.apk` only when the existing and new APK signatures/versions are compatible. Compare `apksigner verify --print-certs` results for the old and new packages. The current RC keeps app ID `io.opendesqueeze`, versionCode 2, versionName 0.2.0-preview. Debug keys generated independently are not interchangeable. Back up client media, exports and settings; do not uninstall merely to force an update. A stable upgrade channel needs a persistent release key, higher version code and actual upgrade acceptance.
+Install via system APK installer or authorized `adb install -r app/build/outputs/apk/debug/app-debug.apk` only when the existing and new APK signatures/versions are compatible. Compare `apksigner verify --print-certs` results for the old and new packages. The 0.2.1 candidate keeps app ID `io.opendesqueeze`, versionCode 3 and versionName 0.2.1. The existing 0.2.0 tag remains historical; do not assume its debug certificate matches. Debug keys generated independently are not interchangeable. Back up client media, exports and settings; do not uninstall merely to force an update. A stable upgrade channel needs a persistent release key, higher version code and actual upgrade acceptance.
 
 Windows/Termux/Mobile Linux: the supported CI path is desktop Linux. Git Bash or WSL only works if all host SDK/NDK/compiler tools run in that environment; x86-64 Linux AAPT2 is not automatically runnable on ARM64 Android/Bionic. Do not use random patched toolchains. Such paths are conditional, not verified.
 
