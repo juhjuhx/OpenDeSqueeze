@@ -50,6 +50,10 @@ android)
     fi
   fi
   test -s app/build/outputs/apk/debug/app-debug.apk || { echo "APK missing" >&2; exit 1; }
+  aapt="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/build-tools/36.0.0/aapt"
+  if [[ -x "$aapt" ]]; then
+    python3 scripts/test-brand-icons.py --apk app/build/outputs/apk/debug/app-debug.apk --aapt "$aapt"
+  fi
   echo "APK: app/build/outputs/apk/debug/app-debug.apk"
   ;;
 core)

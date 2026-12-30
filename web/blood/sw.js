@@ -1,4 +1,4 @@
-const CACHE='ods-blood-v2-shell';
+const CACHE='ods-blood-v2-shell-2.1';
 const SHELL=['./index.html','./manifest.webmanifest','./assets/icon.svg','./media-host.js','./surface.wasm','./desqueeze.wasm','./runtime/abi.js','./runtime/editor.js','./runtime/host.js','./runtime/render.js','./runtime/trap.js','./runtime/window.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('ods-web-shell-')||k.startsWith('ods-blood-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -67,6 +67,7 @@ xcrun --sdk iphoneos swiftc -parse-as-library -target "$target" -sdk "$sdk" \
   -framework CoreVideo -framework IOSurface -framework ImageIO -framework UniformTypeIdentifiers \
   -o "$app/OpenDeSqueeze"
 cp ios/Info.plist "$app/"
+cp ios/AppIcons/*.png "$app/"
 # Keep deployment target consistent; candidate is a distinct unsigned archive.
  /usr/libexec/PlistBuddy -c 'Set :MinimumOSVersion 17.4' "$app/Info.plist"
 cp ios/blood-host/UPSTREAM_LICENSE.txt "$app/ThirdPartyLicenses/Blood-MIT.txt"
@@ -75,6 +76,7 @@ mkdir -p dist
 rm -f dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
 (cd "$work" && zip -qr "$root/dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa" Payload)
 unzip -t dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+python3 scripts/test-brand-icons.py --ipa dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
 xcrun nm -gU "$app/OpenDeSqueeze" > "$work/out/nm.txt"
 for symbol in blood_ios_open blood_ios_event ods_resample_u8 ods_ios_host_command; do
   grep -E "[[:space:]]_${symbol}$" "$work/out/nm.txt"

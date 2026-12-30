@@ -1,21 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" role="img" aria-labelledby="title desc">
   <title id="title">OpenDeSqueeze</title>
-  <desc id="desc">A 3:2 frame transforms through a downward arrow into a 2.35:1 widescreen frame.</desc>
-  <rect width="1500" height="1000" rx="72" fill="#0B0D10"/>
-  <g fill="none" stroke="#F4F6F8" stroke-width="22">
-    <rect x="520" y="120" width="460" height="307" rx="28"/>
-    <ellipse cx="750" cy="273.5" rx="78" ry="108"/>
-    <path d="M600 205 H900 M600 342 H900" opacity=".28"/>
+  <desc id="desc">Local anamorphic media processing: a squeezed frame and oval become a widescreen frame and restored circular subject.</desc>
+  <rect width="1500" height="640" fill="#0B0D10"/>
+  <g transform="translate(92 78) scale(.094)">
+    <path fill="#FFB000" d="M336 304 H192 V720 H336 V664 H248 V360 H336 Z M688 304 H832 V720 H688 V664 H776 V360 H688 Z"/>
+    <path fill="#F4F6F8" fill-rule="evenodd" d="M512 344 A168 168 0 1 1 512 680 A168 168 0 1 1 512 344 Z M512 400 A112 112 0 1 0 512 624 A112 112 0 1 0 512 400 Z"/>
   </g>
-  <g stroke="#FFB000" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M750 470 V585"/>
-    <path d="M695 535 L750 590 L805 535"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <text x="205" y="141" font-size="26" font-weight="600" fill="#FFB000" letter-spacing="4">ANAMORPHIC MEDIA TOOL</text>
+    <text x="92" y="280" font-size="68" font-weight="700" letter-spacing="-2.8" fill="#F4F6F8">OpenDeSqueeze</text>
+    <text x="96" y="333" font-size="27" fill="#BCC1C8">Restore the frame.</text>
+    <text x="96" y="373" font-size="27" fill="#BCC1C8">Keep the story wide.</text>
+    <path d="M96 426 H636" stroke="#34383E" stroke-width="2"/>
+    <text x="96" y="481" font-size="22" fill="#F4F6F8">PHOTOS  /  VIDEO</text>
+    <text x="96" y="518" font-size="21" fill="#BCC1C8">Local processing · Batch workflow</text>
   </g>
-  <g fill="none" stroke="#F4F6F8" stroke-width="22">
-    <rect x="355" y="635" width="790" height="336" rx="28"/>
-    <ellipse cx="750" cy="803" rx="108" ry="108"/>
-    <path d="M470 735 H1030 M470 871 H1030" opacity=".28"/>
+  <path d="M721 100 V540" stroke="#34383E" stroke-width="2"/>
+  <g fill="none" stroke="#F4F6F8" stroke-width="8" stroke-linejoin="round">
+    <rect x="776" y="204" width="212" height="180" rx="16"/>
+    <ellipse cx="882" cy="294" rx="42" ry="56"/>
+    <rect x="1090" y="204" width="318" height="180" rx="16"/>
+    <circle cx="1249" cy="294" r="56"/>
   </g>
-  <text x="110" y="92" fill="#F4F6F8" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="54" letter-spacing="3">OPEN DESQUEEZE</text>
-  <text x="1110" y="92" fill="#FFB000" font-family="monospace" font-size="34" text-anchor="end">1.33× → 2.35:1</text>
+  <g fill="none" stroke="#FFB000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1008 294 H1066 M1048 276 L1066 294 L1048 312"/>
+  </g>
+  <g font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="middle" letter-spacing="2">
+    <text x="882" y="428" fill="#BCC1C8">SQUEEZED</text>
+    <text x="1249" y="428" fill="#FFB000">RESTORED</text>
+  </g>
+  <path d="M96 585 H1408" stroke="#34383E" stroke-width="2"/>
 </svg>

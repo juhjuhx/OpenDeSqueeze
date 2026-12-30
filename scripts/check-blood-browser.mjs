@@ -11,7 +11,10 @@ const {chromium}=await import(pathToFileURL(modulePath));
 // Opt-in documentation evidence. A normal smoke test writes no screenshot artifacts.
 const docScreens=process.env.ODS_DOC_SCREENSHOTS?.trim();
 if(docScreens)await fs.mkdir(docScreens,{recursive:true});
+const docVideo=process.env.ODS_DOC_VIDEO === '1';
+assert(!docVideo || docScreens,'documentation video requires ODS_DOC_SCREENSHOTS');
 const docFiles=[];
+async function pause(page,ms){ if(docVideo)await page.waitForTimeout(ms); }
 async function capture(page,name){
   if(!docScreens)return;
   await page.screenshot({path:path.join(docScreens,name),animations:'disabled',fullPage:true});
@@ -36,7 +39,9 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
   browser=await chromium.launch({headless:true});
-  const page=await browser.newPage({viewport:{width:440,height:850},acceptDownloads:true});
+  const context=await browser.newContext({viewport:{width:440,height:850},acceptDownloads:true,...(docVideo?{recordVideo:{dir:path.join(docScreens,'recording'),size:{width:440,height:850}}}:{})});
+  const page=await context.newPage();
+  const video=page.video();
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
@@ -45,6 +50,7 @@ try{
   const choose=page.getByRole('button',{name:'Choose / replace media'}).first();
   await choose.waitFor({state:'visible',timeout:15000});
   await capture(page,'web-ui-start.png');
+  await pause(page,1200);
   // Generate a deterministic synthetic 16x16 image. This is not user media.
   const png=await page.evaluate(()=>{
     const c=document.createElement('canvas');c.width=c.height=16;
@@ -66,6 +72,7 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert(await exportBtn.isEnabled(),'selected-media export control must be enabled');
     await capture(page,'web-ui-selected.png');
+    await pause(page,1600);
   }
   const eb=await exportBtn.boundingBox();assert(eb);
   await page.mouse.click(eb.x+eb.width/2,eb.y+eb.height/2);
@@ -87,8 +94,17 @@ try{
   assert.deepEqual(errors,[]);
   await fixture('synthetic-16_desqueezed.jpg',data);
   await capture(page,'web-ui-result.png');
+  await pause(page,2200);
+  await context.close();
+  if(docVideo){
+    assert(video,'recorded page video is required');
+    await video.saveAs(path.join(docScreens,'web-ui-demo.webm'));
+    await fs.rm(path.join(docScreens,'recording'),{recursive:true,force:true});
+    docFiles.push('web-ui-demo.webm');
+  }
   if(docScreens){
     const names=['web-ui-start.png','web-ui-selected.png','web-ui-result.png','synthetic-16.png','synthetic-16_desqueezed.jpg'];
+    if(docVideo) names.push('web-ui-demo.webm');
     assert.deepEqual([...docFiles].sort(),names.sort());
     const files={};
     for(const name of names){
@@ -98,7 +114,7 @@ try{
     }
     await fs.writeFile(path.join(docScreens,'receipt.json'),JSON.stringify({
       source_sha:process.env.GITHUB_SHA??null,head_sha:process.env.ODS_DOC_HEAD_SHA??null,
-      run_id:process.env.GITHUB_RUN_ID??null,viewport:{width:440,height:850},
+      run_id:process.env.GITHUB_RUN_ID??null,recording:docVideo?'actual browser context WebM, silent':null,viewport:{width:440,height:850},
       browser:browser.version(),fixture:'generated red/blue PNG, not user media',
       source_dimensions:[16,16],output_dimensions:[w,h],actual_download:download.suggestedFilename(),
       result:'PASS',files

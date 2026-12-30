@@ -1,8 +1,8 @@
-# OpenDeSqueeze Blood V2 — photo & video handbook / 照片與影片操作手冊
+# OpenDeSqueeze Blood V2 0.2.1 candidate — photo & video handbook / 照片與影片操作手冊
 
-[Download](https://github.com/juhjuhx/OpenDeSqueeze/releases) · [English README](../README.md) · [繁體中文 README](../README.zh-TW.md) · [Build from source](../BUILDING.md)
+[Latest published download](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) · [English README](../README.md) · [繁體中文 README](../README.zh-TW.md) · [Build from source](../BUILDING.md)
 
-This handbook documents the shared UI and actual adapter contracts at source `22f7e05f8b15cfce8f7b09dcdda76cd117b34c6e`. The diagrams below are synthetic vector illustrations, not photographs, product screenshots or physical-device evidence. A CI build is not a device or commercial acceptance.
+This handbook documents the shared UI and actual adapter contracts from the Blood V2 core source baseline `22f7e05f8b15cfce8f7b09dcdda76cd117b34c6e`, with the 0.2.1 candidate layout correction `49402ec988459972773c56b4a62d5a28fb32d425`. The diagrams below are synthetic vector illustrations, not photographs, product screenshots or physical-device evidence. A CI build is not a device or commercial acceptance.
 
 本手冊依上述原始碼實際操作元件與平台介接條件撰寫。向量示意圖為自行製作的教學圖，不是實拍照片、真實畫面截圖或真機通過證據。裝置與編碼功能依實測為準。
 
@@ -10,12 +10,29 @@ This handbook documents the shared UI and actual adapter contracts at source `22
 
 <table>
 <tr><th>Start: no media selected / 尚未選檔</th><th>Success and download / 成功與下載</th></tr>
-<tr><td><img src="assets/web-ui-start.png" width="320" alt="Actual initial Chromium state: choose files and disabled export"></td><td><img src="assets/web-ui-result.png" width="320" alt="Actual Chromium result: input selected, one successful conversion, download link"></td></tr>
+<tr><td><img src="assets/web-ui-fixed-440-start.png" width="320" alt="Actual initial Chromium state: choose files and disabled export"></td><td><img src="assets/web-ui-fixed-440-result.png" width="320" alt="Actual Chromium result: input selected, one successful conversion, download link"></td></tr>
 </table>
 
-These are unedited PNG screenshots from actual GitHub-hosted Chromium 141.0.7390.37, window 440 × 850 (full page captures). The actual narrow rendering clips part of the app title, lens factor text and status label; the scroll section hides lower video controls until scrolled. These screenshots demonstrate the current Web UI behavior, not a fixed/mobile/desktop-native layout. They do not show a live photo preview.
+These are unedited **post-fix** 440×850 Chromium 141.0.7390.37 full-page captures. The tested title, 1.33× and STATUS now fit at 360/440/1280. Video controls still require scrolling. This is Web rendering proof, not a native mobile/desktop UI acceptance or live photo preview.
 
-上圖為 GitHub-hosted Chromium 141.0.7390.37，440 × 850 視窗的原始 PNG 截圖；保留窄幅時的標題、倍率及狀態部分截字，影片設定需在可捲動區域下滑。截圖證明目前 Web 真實操作，不代表原生手機／桌面介面或排版已驗收；無即時照片預覽。
+以下為修正後的 Web 實測，不是原生手機或桌面驗收，也不表示新增即時影像預覽。三個寬度均實際匯出 JPG；影片設定仍需下滑。
+
+<table>
+<tr><th>360 px narrow</th><th>1280 px desktop browser</th></tr>
+<tr><td><img src="assets/web-ui-fixed-360-result.png" width="240" alt="Corrected 360 px Chromium actual successful export"></td><td><img src="assets/web-ui-fixed-1280-result.png" width="520" alt="Corrected 1280 px Chromium actual successful export"></td></tr>
+</table>
+
+**Current layout evidence / 修正版畫面來源:** [run 52761566417](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52761566417), artifact `18245207152`, test source `01c2e5a77a3d981e073b1595b5d1eed970fd9c9b`, exact tested product blob `67e4b4c3dabf3b874979276ae7bdacf9ef40cad3` (PR #17). ZIP SHA256 `ac46bd7e050128dd8d7967c055bf7cd3fd0460542577877d505333ef8eae8a66`; every captured fixture/image matches its original receipt. [All three machine-readable layout probes, export receipts and hashes](assets/web-ui-layout-evidence.json). These captures cover the layout-fix source, not all final integration target platforms.
+
+### Historical real recording before text fix / 修正前歷史操作錄影
+
+[<img src="assets/web-ui-demo-preview.gif" width="320" alt="Actual Chromium operation recording">](assets/web-ui-demo.webm)
+
+[Original silent WebM / 原始無聲 WebM](assets/web-ui-demo.webm) · [CI run 52759987986](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52759987986) · [Verification and SHA256 / 驗證與雜湊](assets/web-ui-video-evidence.json).
+
+Historical, pre-layout-fix 6.16-second 440×850 VP8 Chromium recording at commit `9f99967c3a5578f9637e7577d1a682ebffbd4b6c`. It demonstrates the automated file chooser interaction, selected state, a real export, success count and download link. The operating-system chooser itself is not recorded by Playwright. The GIF is a 5 fps, 320 px wide, 48-color conversion of the original recording. It is not a synthetic animation or video-export compatibility claim.
+
+本歷史影片早於窄版修正，記錄當時真實 Web 畫面與程式選檔、匯出、成功狀態及下載連結；系統原生選檔視窗不在 Playwright 的畫面錄製內。原始 6.16 秒、440×850、VP8、無音軌，GIF 降採樣呈現（5fps、320px、48 色）；不是合成操作動畫，也不表示影片本身的各平台匯出功能已實機驗收。
 
 ### The downloaded synthetic test photo / 實際下載的合成圖
 
@@ -28,7 +45,7 @@ This intentionally tiny color fixture is generated by the test, not a user photo
 
 測試圖為程式生成的紅／藍色塊，非個人照片；實際點擊系統選檔與 Blood 介面，預設 1.33× 保持寬度，輸出真實 JPEG 16 × 12。此處放大展示，儲存的是未改寫的測試產物。
 
-**Capture source / 截圖來源:** [CI run 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373), [web job 163275539845](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373/job/163275539845), artifact ID `18241858594`, tested merge SHA `782272852abdc6284587b273fff0ca1a74b513eb`, PR head `a8dbe373191bd54687fb271c00ec1660d832e5b9`. Artifact ZIP SHA256 `fe2715f4aeafc09e658911fb710f497f1d3cc5d2320e6e546e83dc8f3b7ffe52`; all five captured files match byte size and SHA in the original receipt. [Machine-readable evidence receipt](assets/web-ui-evidence.json). The full CI artifact also includes the selected-media state screenshot; initial/result PNGs and synthetic source/output files are stored unchanged in this documentation.
+**Historical original screenshot/fixture source / 修正前截圖及合成圖來源:** [CI run 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373), [web job 163275539845](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373/job/163275539845), artifact ID `18241858594`, tested merge SHA `782272852abdc6284587b273fff0ca1a74b513eb`, PR head `a8dbe373191bd54687fb271c00ec1660d832e5b9`. Artifact ZIP SHA256 `fe2715f4aeafc09e658911fb710f497f1d3cc5d2320e6e546e83dc8f3b7ffe52`; all five captured files match byte size and SHA in the original receipt. [Machine-readable evidence receipt](assets/web-ui-evidence.json). The full CI artifact also includes the selected-media state screenshot; historical initial/result PNGs (`web-ui-start.png`, `web-ui-result.png`) and synthetic source/output files remain stored unchanged alongside the newer captures.
 
 ## 1. The operation screen / 操作介面
 

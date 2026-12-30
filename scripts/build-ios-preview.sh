@@ -15,7 +15,9 @@ app=dist/Payload/OpenDeSqueeze.app
 sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
 xcrun --sdk iphoneos swiftc -parse-as-library -target arm64-apple-ios17.0 -sdk "$sdk" ios/OpenDeSqueeze.swift ios/VideoGeometry.swift blood-core/out/device/libdesqueeze.a -o "$app/OpenDeSqueeze"
 cp ios/Info.plist "$app/"
+cp ios/AppIcons/*.png "$app/"
 plutil -lint "$app/Info.plist"
 rm -f dist/OpenDeSqueeze-iOS-unsigned.ipa
 (cd dist && zip -qr OpenDeSqueeze-iOS-unsigned.ipa Payload)
 unzip -t dist/OpenDeSqueeze-iOS-unsigned.ipa
+python3 scripts/test-brand-icons.py --ipa dist/OpenDeSqueeze-iOS-unsigned.ipa
