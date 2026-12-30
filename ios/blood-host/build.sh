@@ -19,26 +19,34 @@ git -C "$upstream" checkout -q --detach FETCH_HEAD
 test "$(git -C "$upstream" rev-parse HEAD)" = '5e39bf1df33b6f948a10ad29dc8060682bf0233d'
 cmp "$upstream/LICENSE" ios/blood-host/UPSTREAM_LICENSE.txt
 python3 ios/blood-host/patch-host.py "$upstream"
-mkdir "$work/blood-ui"
+mkdir "$work/blood-ui" "$work/ods_ios"
 cp blood-ui/{package.blood,ui.blood} "$work/blood-ui/"
-# A path dependency is a workspace member; only the root may pin a toolchain.
-# Verify the source pin before removing it from the temporary copy.
-grep -Fx '    toolchain: "0.0.26"' "$work/blood-ui/package.blood"
-python3 - "$work/blood-ui/package.blood" <<'PY'
+cp ios/blood-host/{package.blood,host.blood} "$work/ods_ios/"
+# Explicit common-ancestor workspace: only its root may pin a toolchain.
+# Verify both original pins before removing them from the temporary member copies.
+python3 - "$work/blood-ui/package.blood" "$work/ods_ios/package.blood" <<'PY'
 from pathlib import Path
 import sys
-p = Path(sys.argv[1]); s = p.read_text(); pin = '    toolchain: "0.0.26"\n'
-assert s.count(pin) == 1
-p.write_text(s.replace(pin, "", 1))
+pin = '    toolchain: "0.0.26"\n'
+for raw in sys.argv[1:]:
+    p = Path(raw)
+    s = p.read_text()
+    assert s.count(pin) == 1, f"unexpected member toolchain: {p}"
+    p.write_text(s.replace(pin, "", 1))
 PY
-mkdir "$work/ods_ios"
-cp ios/blood-host/{package.blood,host.blood} "$work/ods_ios/"
+cat > "$work/workspace.blood" <<'WORKSPACE'
+Workspace {
+    toolchain: "0.0.26"
+    members: ["ods_ios", "blood-ui"]
+}
+WORKSPACE
 # One archive avoids duplicate Blood runtime symbols when linking UI and geometry.
 cp blood-core/{geometry.blood,resample.blood} "$work/ods_ios/"
 mkdir "$work/out"
 (
-  cd "$work/ods_ios"
+  cd "$work"
   blood pkg lock
+  cd "$work/ods_ios"
   blood build ods_ios --target ios-arm64 --emit staticlib --emit-header "$work/out/BloodApp.h" -o "$work/out/libods.a"
 )
 sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
