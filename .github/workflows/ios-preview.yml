@@ -1,7 +1,14 @@
-name: iOS photo preview
+name: iOS photo and video preview
 on:
   push:
+    branches: [experimental/blood-rewrite, feat/blood-ios-trial]
+  pull_request:
     branches: [experimental/blood-rewrite]
+    paths:
+      - 'ios/**'
+      - 'scripts/build-ios-preview.sh'
+      - 'blood-core/**'
+      - '.github/workflows/ios-preview.yml'
   workflow_dispatch:
 permissions:
   contents: read
