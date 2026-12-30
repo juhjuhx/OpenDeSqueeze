@@ -41,6 +41,13 @@ android)
   if [[ "${ODS_REQUIRE_BLOOD_ANDROID:-0}" == 1 ]]; then
     unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'lib/arm64-v8a/libdesqueeze_jni.so'
     unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'lib/arm64-v8a/libdesqueeze.so'
+    zipalign="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/build-tools/36.0.0/zipalign"
+    if [[ -x "$zipalign" ]] && "$zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk; then
+      echo 'APK ZIP 16 KiB alignment: PASS (ELF and device checks separate)'
+    else
+      echo 'WARNING: APK 16 KiB ZIP alignment could not be verified.' >&2
+      [[ "${ODS_REQUIRE_16K_ANDROID:-0}" != 1 ]] || exit 1
+    fi
   fi
   test -s app/build/outputs/apk/debug/app-debug.apk || { echo "APK missing" >&2; exit 1; }
   echo "APK: app/build/outputs/apk/debug/app-debug.apk"
