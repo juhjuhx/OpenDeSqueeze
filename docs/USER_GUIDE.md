@@ -17,6 +17,16 @@ These are unedited PNG screenshots from actual GitHub-hosted Chromium 141.0.7390
 
 上圖為 GitHub-hosted Chromium 141.0.7390.37，440 × 850 視窗的原始 PNG 截圖；保留窄幅時的標題、倍率及狀態部分截字，影片設定需在可捲動區域下滑。截圖證明目前 Web 真實操作，不代表原生手機／桌面介面或排版已驗收；無即時照片預覽。
 
+### Real recording / 真實操作錄影
+
+[<img src="assets/web-ui-demo-preview.gif" width="320" alt="Actual Chromium operation recording">](assets/web-ui-demo.webm)
+
+[Original silent WebM / 原始無聲 WebM](assets/web-ui-demo.webm) · [CI run 52759987986](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52759987986) · [Verification and SHA256 / 驗證與雜湊](assets/web-ui-video-evidence.json).
+
+Actual 6.16-second 440×850 VP8 Chromium recording at commit `9f99967c3a5578f9637e7577d1a682ebffbd4b6c`. It demonstrates the automated file chooser interaction, selected state, a real export, success count and download link. The operating-system chooser itself is not recorded by Playwright. The GIF is a 5 fps, 320 px wide, 48-color conversion of the original recording. It is not a synthetic animation or video-export compatibility claim.
+
+本影片記錄真實 Web 畫面與程式選檔、匯出、成功狀態及下載連結；系統原生選檔視窗不在 Playwright 的畫面錄製內。原始 6.16 秒、440×850、VP8、無音軌，GIF 降採樣呈現（5fps、320px、48 色）；不是合成操作動畫，也不表示影片本身的各平台匯出功能已實機驗收。
+
 ### The downloaded synthetic test photo / 實際下載的合成圖
 
 <table>

@@ -18,6 +18,14 @@ Correct squeezed footage and photos from your anamorphic lens without sending me
 
 Unedited snapshots from [GitHub-hosted Chromium smoke, run 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373), using generated red/blue test media only. The 440 px viewport exposes some clipped labels; scroll within the workspace to access video settings. This is actual Web rendering, not proof of native mobile/desktop appearance. [Capture provenance and synthetic input/output](docs/USER_GUIDE.md#real-web-capture--實際-web-畫面).
 
+### Actual UI walkthrough (6 seconds, silent)
+
+[<img src="docs/assets/web-ui-demo-preview.gif" width="320" alt="Actual Web UI recording: choose generated PNG, preserve width at 1.33x, export and download the JPEG">](docs/assets/web-ui-demo.webm)
+
+[Download original WebM recording (330 KiB)](docs/assets/web-ui-demo.webm) · [GitHub Actions evidence](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52759987986) · [Recording provenance and hashes](docs/assets/web-ui-video-evidence.json).
+
+Actual Chromium file selection and export of a generated 16×16 PNG to a 16×12 JPEG; no private/customer media and no native mobile/desktop acceptance. The animation is a downsampled preview of the silent recording, with existing 440 px text clipping preserved.
+
 ### Control map
 
 ![Annotated shared Blood control map](docs/assets/shared-ui-control-map.svg)
@@ -46,7 +54,7 @@ Android exports to Pictures/OpenDeSqueeze or Movies/OpenDeSqueeze; Web adds down
 
 ## Download and install
 
-Go to [Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Choose the newest **Blood V2 release candidate** (`v0.2.0-rc.*`) with its matching `manifest.json` and `SHA256SUMS`. A previously verified build is [Blood V2 b2d2a68](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70). The versioned RC pipeline builds each platform from the exact same commit; a green build is not physical-device or commercial acceptance.
+Go to [Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Choose **Blood V2 v0.2.0** or a newer release candidate (`v0.2.0-rc.*`) with matching `manifest.json` and `SHA256SUMS`. The versioned public download is [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0). The versioned RC pipeline builds each platform from the exact same commit; a green build is not physical-device or commercial acceptance.
 
 | Platform | Asset | How to use / limitations |
 | --- | --- | --- |
@@ -92,7 +100,7 @@ Use a release tag for reproducibility or `main` for development. Do not follow t
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70  # example known tag; omit for main
+git switch --detach v0.2.0  # example known tag; omit for main
 ```
 
 Install [Blood 0.0.26](https://blood-lang.org/) and the platform prerequisites. Then select one target. [BUILDING.md](BUILDING.md) contains complete setup, verification, and output paths.
@@ -108,6 +116,56 @@ Install [Blood 0.0.26](https://blood-lang.org/) and the platform prerequisites. 
 
 Windows may use the verified Web ZIP without compiling. The simple `build-local.sh web` or `build-local.ps1 web` target is the preserved legacy PWA, **not** the Blood V2 WASM UI. Native Windows, Termux and Linux ARM64 remain conditional and unverified.
 
+### Quick build commands (always visible)
+
+First install the complete prerequisites in the detailed recipes below; run these commands from the repository root with the appropriate platform toolchain.
+
+#### Android ARM64 (Linux SDK/NDK, JDK 17, Gradle 9.5.0)
+
+```sh
+bash scripts/build-blood-ui-android.sh
+ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android
+# app/build/outputs/apk/debug/app-debug.apk
+```
+
+#### iOS ARM64 (Apple Silicon macOS / Xcode)
+
+```sh
+bash ios/blood-host/build.sh
+# dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+```
+
+#### Web (Node 22, Clang + wasm-ld)
+
+```sh
+bash scripts/build-blood-web.sh
+# dist/OpenDeSqueeze-Web.zip
+```
+
+#### macOS ARM64 (Xcode CLT, Python/Pillow, FFmpeg)
+
+```sh
+BLOOD_CPU=generic bash scripts/build-blood-desktop-ui.sh --build-only
+bash scripts/build-blood-desktop-ui.sh
+# desktop/ods-native
+```
+
+#### Linux x86-64 (Clang 19, wgpu-native, Python/Pillow, FFmpeg)
+
+```sh
+BLOOD_CC=clang-19 BLOOD_CPU=generic bash scripts/build-blood-desktop-ui.sh --build-only
+BLOOD_CC=clang-19 bash scripts/build-blood-desktop-ui.sh
+# desktop/ods-native
+```
+
+#### Windows x64 (Web recommended; experimental geometry DLL unverified)
+
+```powershell
+$env:BLOOD_TOOLCHAIN = "0.0.26"
+.\scripts\build-local.ps1 blood-desktop
+# blood-core/out/desktop/desqueeze.dll
+```
+
 ### Copy-paste build recipes
 
 The commands below reproduce the actual integrated workflow's build paths. Install only the target's prerequisites; use [BUILDING.md](BUILDING.md) for additional context and failure recovery.
@@ -115,12 +173,12 @@ The commands below reproduce the actual integrated workflow's build paths. Insta
 <details>
 <summary><b>0 · Shared source and Blood 0.0.26</b></summary>
 
-Prerequisites: Git, Bash and Python 3 on Linux/macOS. The known preview tag below is an example of a reproducible checkout; use any actual newer RC tag listed in Releases by changing the variable.
+Prerequisites: Git, Bash and Python 3 on Linux/macOS. The versioned release tag below is an example of a reproducible checkout; use any actual newer RC tag listed in Releases by changing the variable.
 
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-TAG=preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70
+TAG=v0.2.0
 git switch --detach "$TAG"  # skip for main development
 curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
 # Review the official installer before executing it.
