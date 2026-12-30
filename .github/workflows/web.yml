@@ -1,0 +1,37 @@
+name: Web PWA CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, experimental/blood-rewrite]
+    paths:
+      - 'web/**'
+      - 'scripts/check-web.mjs'
+      - '.github/workflows/web.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'scripts/check-web.mjs'
+      - '.github/workflows/web.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Web PWA source and packaging
+        run: node scripts/check-web.mjs
+      - name: Package Web PWA
+        run: |
+          mkdir -p dist
+          cd web
+          zip -q -r ../dist/OpenDeSqueeze-Web.zip index.html sw.js manifest.webmanifest LICENSE assets/icon.svg
+          unzip -t ../dist/OpenDeSqueeze-Web.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDeSqueeze-Web-PWA
+          path: dist/OpenDeSqueeze-Web.zip
+          if-no-files-found: error
