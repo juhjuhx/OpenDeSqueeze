@@ -1,0 +1,54 @@
+{
+  "source_sha": "782272852abdc6284587b273fff0ca1a74b513eb",
+  "head_sha": "a8dbe373191bd54687fb271c00ec1660d832e5b9",
+  "run_id": "52753336373",
+  "viewport": {
+    "width": 440,
+    "height": 850
+  },
+  "browser": "141.0.7390.37",
+  "fixture": "generated red/blue PNG, not user media",
+  "source_dimensions": [
+    16,
+    16
+  ],
+  "output_dimensions": [
+    16,
+    12
+  ],
+  "actual_download": "synthetic-16_desqueezed.jpg",
+  "result": "PASS",
+  "files": {
+    "synthetic-16.png": {
+      "bytes": 127,
+      "sha256": "fdcd7d2ae615ce9b1c4ea6cfcdd8a44b09dbf06f298e205b02d2c26200bc313e"
+    },
+    "synthetic-16_desqueezed.jpg": {
+      "bytes": 780,
+      "sha256": "086930ff8c86186a5aa813dba684047bb41391dbb222d3120fc7b1e8b479c582"
+    },
+    "web-ui-result.png": {
+      "bytes": 54250,
+      "sha256": "1eaee9fff6c533e96202da911e5902d8ef0195449b305a98c7ae16f5e2863501"
+    },
+    "web-ui-selected.png": {
+      "bytes": 52790,
+      "sha256": "e5ba02aa03e82a163a71399bcf04e5914669b1d262539274400556870ac29aec"
+    },
+    "web-ui-start.png": {
+      "bytes": 50652,
+      "sha256": "34b28d5f421582c5566c8bb7dae7d1b789f8b7010ba1522ecef57eaac3c133b2"
+    }
+  },
+  "artifact_id": 18241858594,
+  "artifact_zip_sha256": "fe2715f4aeafc09e658911fb710f497f1d3cc5d2320e6e546e83dc8f3b7ffe52",
+  "artifact_url": "https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373",
+  "included_in_docs": [
+    "web-ui-start.png",
+    "web-ui-result.png",
+    "synthetic-16.png",
+    "synthetic-16_desqueezed.jpg"
+  ],
+  "capture_status": "verified artifact original bytes; selected screenshot remains in full CI artifact",
+  "observed_limit": "440 px viewport clipping visible in original UI screenshot; no native device acceptance claim"
+}

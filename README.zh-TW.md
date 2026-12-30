@@ -9,6 +9,17 @@
 
 ## 介面與實際工作流程
 
+### 真實 Web 畫面（Chromium 實際測試）
+
+<table>
+<tr><th>尚未選擇檔案</th><th>合成照片匯出成功</th></tr>
+<tr><td><img src="docs/assets/web-ui-start.png" width="260" alt="實際 Blood Web UI 尚未選擇媒體，匯出按鈕停用"></td><td><img src="docs/assets/web-ui-result.png" width="260" alt="實際 Blood Web UI 合成照片匯出成功，顯示 1 成功與 JPEG 下載連結"></td></tr>
+</table>
+
+以上為 [GitHub-hosted Chromium 實際 smoke 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373) 原始未修飾截圖，只有程式產生的紅／藍測試素材。440px 窄畫面有部分文字截斷，影片設定需要在操作區往下滑；這是實際 Web 渲染，不代表手機／桌面原生畫面已驗收。[完整截圖證據與合成圖輸入輸出](docs/USER_GUIDE.md#real-web-capture--實際-web-畫面)。
+
+### 控制元件示意
+
 ![Blood 共用操作介面示意圖](docs/assets/shared-ui-control-map.svg)
 
 *依原始碼實際操作元件繪製，並非真實截圖或即時照片預覽。* 支援的各平台共用以下五區：

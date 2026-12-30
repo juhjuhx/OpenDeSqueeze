@@ -9,6 +9,17 @@ Correct squeezed footage and photos from your anamorphic lens without sending me
 
 ## See how it works
 
+### Actual Web UI, tested in Chromium
+
+<table>
+<tr><th>Before selecting media</th><th>After a successful synthetic photo export</th></tr>
+<tr><td><img src="docs/assets/web-ui-start.png" width="260" alt="Actual Blood Web UI before media selection: export button disabled"></td><td><img src="docs/assets/web-ui-result.png" width="260" alt="Actual Blood Web UI after synthetic 16 by 16 photo export: 1 success and JPEG download link"></td></tr>
+</table>
+
+Unedited snapshots from [GitHub-hosted Chromium smoke, run 52753336373](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52753336373), using generated red/blue test media only. The 440 px viewport exposes some clipped labels; scroll within the workspace to access video settings. This is actual Web rendering, not proof of native mobile/desktop appearance. [Capture provenance and synthetic input/output](docs/USER_GUIDE.md#real-web-capture--實際-web-畫面).
+
+### Control map
+
 ![Annotated shared Blood control map](docs/assets/shared-ui-control-map.svg)
 
 *Source-based illustration of the shared controls, not a live screenshot or a photo preview.* The real screen shares these five sections across supported hosts:
