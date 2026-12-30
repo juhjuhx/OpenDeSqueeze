@@ -2,6 +2,9 @@ name: iOS native Blood integration gate
 on:
   push:
     branches: [blood-v2/ios-native-gate]
+concurrency:
+  group: blood-ios-native-gate
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

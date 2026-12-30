@@ -34,9 +34,9 @@ pub fn can_export(s: State) -> bool {
 }
 
 pub fn export_payload(s: State) -> str {
-    let height = if s.preserve_height { 1 } else { 0 }
-    let audio = if s.copy_audio { 1 } else { 0 }
-    let hdr = if s.hdr { 1 } else { 0 }
+    let height: u64 = if s.preserve_height { 1 } else { 0 }
+    let audio: u64 = if s.copy_audio { 1 } else { 0 }
+    let hdr: u64 = if s.hdr { 1 } else { 0 }
     "${s.factor}\t${height}\t${photo_name(s.photo)}\t${s.quality}\t${codec_name(s.codec)}\t${s.bitrate}\t${audio}\t${hdr}"
 }
 
