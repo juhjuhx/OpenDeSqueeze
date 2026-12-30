@@ -75,10 +75,10 @@ pub fn update(mut s: State, msg: Msg) {
 // 101 selection summary (empty clears), 102 status, 103 ASCII busy flag.
 pub fn external(mut s: State, code: u32, payload: str) {
     if code == 101u32 && !s.active {
-        s.selection = payload
+        s.selection = payload.clone()
         s.status = if payload.is_empty() { "No media selected." } else { "Selection ready. Review export settings below." }
     } else if code == 102u32 {
-        s.status = payload
+        s.status = payload.clone()
     } else if code == 103u32 {
         if payload == "1" { s.active = true }
         else if payload == "0" { s.active = false }
@@ -119,7 +119,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             v.col("workspace-content", ui.Box { gap: 12.0 }) { mut v =>
                 v.col("sources", ui.Box { style: card, gap: 8.0 }) { mut v =>
                     v.text("title", "01   Source media", ui.StyleId.none())
-                    v.text_box("selection", if s.selection.is_empty() { "No photos or videos selected" } else { s.selection }, .Fill, .Fixed(34.0), sub)
+                    v.text_box("selection", if s.selection.is_empty() { "No photos or videos selected" } else { s.selection.clone() }, .Fill, .Fixed(34.0), sub)
                     ui.kit.button(mut v, "pick", "Choose / replace media", ui.kit.ButtonStyle { kind: .Secondary, size: .Lg, fill: true, disabled }, .Dark, .Pick)
                     v.text("tip", "Multiple selections are exported as a batch.", sub)
                 }

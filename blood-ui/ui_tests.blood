@@ -63,6 +63,7 @@ test "camera-width native scene presents selection and export" {
     w.input_with(mut s, .Activate { id: pick }, draw, on)
     assert take_command(mut s) == 1u32
     external(mut s, 101u32, "2 selected")
+    w.invalidate()
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     assert can_export(s)
 }
