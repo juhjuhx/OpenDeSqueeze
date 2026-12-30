@@ -12,6 +12,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install WebAssembly linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
       - name: Install pinned toolchain
         run: |
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
@@ -19,6 +23,14 @@ jobs:
           "$HOME/.blood/bin/blood" toolchain install 0.0.26
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - run: bash scripts/build-blood-web.sh
+      - name: Browser photo export smoke
+        timeout-minutes: 10
+        run: |
+          npm install --prefix "$RUNNER_TEMP/blood-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/blood-browser/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir "$RUNNER_TEMP/blood-web-stage"
+          unzip -q dist/OpenDeSqueeze-Web.zip -d "$RUNNER_TEMP/blood-web-stage"
+          BLOOD_PLAYWRIGHT="$RUNNER_TEMP/blood-browser/node_modules/playwright/index.mjs" node scripts/check-blood-browser.mjs "$RUNNER_TEMP/blood-web-stage"
       - uses: actions/upload-artifact@v4
         with:
           name: blood-v2-web
