@@ -1,0 +1,26 @@
+name: Blood V2 Web UI gate
+on:
+  push:
+    branches: [blood-v2/web-host, experimental/blood-unified-ui]
+permissions:
+  contents: read
+jobs:
+  blood-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/build-blood-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blood-v2-web
+          path: dist/OpenDeSqueeze-Web.zip
+          if-no-files-found: error
