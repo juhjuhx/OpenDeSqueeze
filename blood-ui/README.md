@@ -1,5 +1,7 @@
 # OpenDeSqueeze shared Blood UI
 
+The current candidate uses English UI labels; Traditional Chinese localization is not yet implemented.
+
 This package owns the product screen, controls, model, reducer, and outbound commands for every host. It uses the official Blood 0.0.26 native UI toolkit (`ui.kit`), not a Java/Swift/HTML recreation. The package is a library, not a separate application. Each platform bootstraps the very same `ods.draw` and `ods.on` functions. Native media/browser APIs remain host adapters.
 
 ## API

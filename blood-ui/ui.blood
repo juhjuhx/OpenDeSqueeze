@@ -91,7 +91,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 }
 
 priv fn factor_label(x: u64) -> str {
-    if x == 1330 { "1.33×" } else if x == 1500 { "1.50×" }
+    if x == 1330 { "1.33×" } else if x == 1500 { "1.50×" } else if x == 1550 { "1.55×" }
     else if x == 1800 { "1.80×" } else if x == 2000 { "2.00×" }
     else if x == 1250 { "1.25×" } else { let whole = x / 1000; let cents = x % 1000 / 10; if cents < 10 { "${whole}.0${cents}×" } else { "${whole}.${cents}×" } }
 }
@@ -133,6 +133,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                         option(mut v, "150", "1.50×", s.factor == 1500, disabled, .Factor(1500))
                     }
                     v.row("factors2", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "155", "1.55×", s.factor == 1550, disabled, .Factor(1550))
                         option(mut v, "180", "1.80×", s.factor == 1800, disabled, .Factor(1800))
                         option(mut v, "200", "2.00×", s.factor == 2000, disabled, .Factor(2000))
                     }
