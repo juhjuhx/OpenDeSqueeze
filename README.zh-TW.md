@@ -198,3 +198,9 @@ v0.1.x 的 HDR 是實驗功能。
 
 研究過的外部開源專案與授權關係見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+
+
+## 桌面 CLI 預覽
+
+[桌面轉檔工具](desktop/README.md) 使用 Blood C ABI 計算尺寸，透過 FFmpeg 輸出影片。Linux CI 包含實際轉檔測試；原生 GUI 與安裝包尚未完成。
+

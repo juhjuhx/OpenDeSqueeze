@@ -1,0 +1,32 @@
+name: Desktop conversion preview
+on:
+  push:
+    branches: [experimental/blood-rewrite]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/build-local.sh blood-desktop
+      - name: End-to-end conversion
+        run: |
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x240:rate=24 -t 1 -c:v libx264 input.mp4
+          python3 desktop/desqueeze.py input.mp4 output.mp4 --library blood-core/out/desktop/libdesqueeze.so --factor 2000
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 output.mp4)" = "320,120"
+          mkdir -p dist/desktop
+          cp desktop/desqueeze.py desktop/README.md LICENSE blood-core/out/desktop/libdesqueeze.so dist/desktop/
+          (cd dist/desktop && sha256sum desqueeze.py libdesqueeze.so > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDeSqueeze-Linux-x64-CLI-preview
+          path: dist/desktop/
+          if-no-files-found: error

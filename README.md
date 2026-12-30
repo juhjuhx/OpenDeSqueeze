@@ -270,3 +270,9 @@ OpenDeSqueeze v0.1 is a clean-room implementation built on Android framework API
 
 **Current status:** functional v0.1 Android prototype with successful on-device photo/video transcoding and a working GitHub Actions build pipeline.
 
+
+
+## Desktop CLI preview
+
+A Blood-backed FFmpeg converter is available in [desktop/](desktop/README.md). Linux CI exercises a real video conversion. Native GUI and installers remain pending.
+
