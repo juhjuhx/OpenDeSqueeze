@@ -112,7 +112,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let disabled = s.active || s.command != 0u32
     v.col("root", ui.Box { h: .Fill, gap: 12.0, style: base }) { mut v =>
         v.col("header", ui.Box { gap: 4.0 }) { mut v =>
-            v.text("brand", "OpenDeSqueeze", heading)
+            v.text_box("brand", "OpenDeSqueeze", .Fill, .Fixed(28.0), heading)
             v.text("subtitle", "Anamorphic media • local processing", sub)
         }
         v.scroll("workspace", ui.Box.fill()) { mut v =>
@@ -125,7 +125,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                 }
                 v.col("geometry", ui.Box { style: card, gap: 8.0 }) { mut v =>
                     v.text("title", "02   Lens factor", ui.StyleId.none())
-                    v.text("factor", factor_label(s.factor), heading)
+                    v.text_box("factor", factor_label(s.factor), .Fill, .Fixed(28.0), heading)
                     ui.kit.slider(mut v, "custom-factor", "Custom lens factor", s.factor.to_f32(), ui.kit.SliderSpec { min: 1010.0, max: 3000.0, step: 10.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Factor(value.to_u64()) })
                     v.row("factors1", ui.Box { gap: 6.0 }) { mut v =>
                         option(mut v, "125", "1.25×", s.factor == 1250, disabled, .Factor(1250))
@@ -178,7 +178,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             }
         }
         v.col("job", ui.Box { style: card, gap: 8.0 }) { mut v =>
-            v.text("status-label", if s.active { "EXPORT IN PROGRESS" } else { "STATUS" }, sub)
+            v.text_box("status-label", if s.active { "EXPORT IN PROGRESS" } else { "STATUS" }, .Fill, .Fixed(20.0), sub)
             v.text_box("status", s.status, .Fill, .Fixed(38.0), ui.StyleId.none())
             ui.kit.button(mut v, "export", if s.active { "Exporting…" } else { "Export selected media" }, ui.kit.ButtonStyle {
                 kind: .Primary, size: .Lg, fill: true, disabled: !can_export(s)
