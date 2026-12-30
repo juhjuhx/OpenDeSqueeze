@@ -1,0 +1,187 @@
+namespace ods
+
+// Single shared screen model. Hosts own file handles/media codecs; never serialize URI or path.
+@derive(Copy, Eq)
+pub enum Msg {
+    Pick, Export, Factor(u64), Preserve, Photo(u64), Quality(u64),
+    Codec(u64), Bitrate(u64), Audio, Hdr
+}
+
+pub struct State {
+    factor: u64 = 1330
+    preserve_height: bool = false
+    photo: u64 = 0
+    quality: u64 = 95
+    codec: u64 = 0
+    bitrate: u64 = 16
+    copy_audio: bool = true
+    hdr: bool = false
+    selection: str = ""
+    status: str = "Choose photos or videos to begin."
+    active: bool = false
+    command: u32 = 0u32
+}
+
+pub fn photo_name(i: u64) -> str {
+    match i { 1 => "PNG", 2 => "WEBP", _ => "JPEG" }
+}
+pub fn codec_name(i: u64) -> str {
+    match i { 1 => "AVC", 2 => "HEVC", 3 => "AV1", _ => "AUTO" }
+}
+
+pub fn can_export(s: State) -> bool {
+    !s.active && s.command == 0u32 && !s.selection.is_empty()
+}
+
+pub fn export_payload(s: State) -> str {
+    let height = if s.preserve_height { 1 } else { 0 }
+    let audio = if s.copy_audio { 1 } else { 0 }
+    let hdr = if s.hdr { 1 } else { 0 }
+    "${s.factor}\t${height}\t${photo_name(s.photo)}\t${s.quality}\t${codec_name(s.codec)}\t${s.bitrate}\t${audio}\t${hdr}"
+}
+
+// Consume exactly once. Hosts should snapshot payload before returning to their event loop.
+pub fn take_command(mut s: State) -> u32 {
+    let cmd = s.command
+    s.command = 0u32
+    cmd
+}
+
+pub fn update(mut s: State, msg: Msg) {
+    if s.active || s.command != 0u32 { return }
+    match msg {
+        .Pick => {
+            s.command = 1u32
+            s.status = "Select media in the system picker."
+        }
+        .Export => {
+            if can_export(s) {
+                s.command = 2u32
+                s.active = true
+                s.status = "Submitting export to media engine..."
+            }
+        }
+        .Factor(x) => { if x >= 1010 && x <= 3000 { s.factor = x } }
+        .Preserve => s.preserve_height = !s.preserve_height
+        .Photo(x) => { if x < 3 { s.photo = x } }
+        .Quality(x) => { if x >= 80 && x <= 100 { s.quality = x } }
+        .Codec(x) => { if x < 4 { s.codec = x } }
+        .Bitrate(x) => { if x >= 4 && x <= 100 { s.bitrate = x } }
+        .Audio => s.copy_audio = !s.copy_audio
+        .Hdr => s.hdr = !s.hdr
+    }
+}
+
+// 101 selection summary (empty clears), 102 status, 103 ASCII busy flag.
+pub fn external(mut s: State, code: u32, payload: str) {
+    if code == 101u32 && !s.active {
+        s.selection = payload.clone()
+        s.status = if payload.is_empty() { "No media selected." } else { "Selection ready. Review export settings below." }
+    } else if code == 102u32 {
+        s.status = payload.clone()
+    } else if code == 103u32 {
+        if payload == "1" { s.active = true }
+        else if payload == "0" { s.active = false }
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut s, msg)
+    move cmds
+}
+
+priv fn factor_label(x: u64) -> str {
+    if x == 1330 { "1.33×" } else if x == 1500 { "1.50×" }
+    else if x == 1800 { "1.80×" } else if x == 2000 { "2.00×" }
+    else if x == 1250 { "1.25×" } else { let whole = x / 1000; let cents = x % 1000 / 10; if cents < 10 { "${whole}.0${cents}×" } else { "${whole}.${cents}×" } }
+}
+
+priv fn option(mut v: ui.View<Msg>, key: str, label: str, selected: bool, disabled: bool, msg: Msg) {
+    ui.kit.button(mut v, key, label, ui.kit.ButtonStyle {
+        kind: if selected { .Primary } else { .Secondary }, size: .Lg,
+        radius: 9.0, fill: true, disabled
+    }, .Dark, msg)
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let base = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
+    let heading = v.style(ui.Style { font: ui.Font.sized(22.0, ui.FACE_SEMIBOLD) })
+    let sub = v.style(ui.Style { color: .Some(t.muted), font: ui.Font.sized(13.0, ui.FACE_REGULAR) })
+    let card = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border), border_w: 1.0, radius: 14.0, pad: ui.Insets.all(12.0) })
+    let disabled = s.active || s.command != 0u32
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, style: base }) { mut v =>
+        v.col("header", ui.Box { gap: 4.0 }) { mut v =>
+            v.text("brand", "OpenDeSqueeze", heading)
+            v.text("subtitle", "Anamorphic media • local processing", sub)
+        }
+        v.scroll("workspace", ui.Box.fill()) { mut v =>
+            v.col("workspace-content", ui.Box { gap: 12.0 }) { mut v =>
+                v.col("sources", ui.Box { style: card, gap: 8.0 }) { mut v =>
+                    v.text("title", "01   Source media", ui.StyleId.none())
+                    v.text_box("selection", if s.selection.is_empty() { "No photos or videos selected" } else { s.selection.clone() }, .Fill, .Fixed(34.0), sub)
+                    ui.kit.button(mut v, "pick", "Choose / replace media", ui.kit.ButtonStyle { kind: .Secondary, size: .Lg, fill: true, disabled }, .Dark, .Pick)
+                    v.text("tip", "Multiple selections are exported as a batch.", sub)
+                }
+                v.col("geometry", ui.Box { style: card, gap: 8.0 }) { mut v =>
+                    v.text("title", "02   Lens factor", ui.StyleId.none())
+                    v.text("factor", factor_label(s.factor), heading)
+                    ui.kit.slider(mut v, "custom-factor", "Custom lens factor", s.factor.to_f32(), ui.kit.SliderSpec { min: 1010.0, max: 3000.0, step: 10.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Factor(value.to_u64()) })
+                    v.row("factors1", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "125", "1.25×", s.factor == 1250, disabled, .Factor(1250))
+                        option(mut v, "133", "1.33×", s.factor == 1330, disabled, .Factor(1330))
+                        option(mut v, "150", "1.50×", s.factor == 1500, disabled, .Factor(1500))
+                    }
+                    v.row("factors2", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "180", "1.80×", s.factor == 1800, disabled, .Factor(1800))
+                        option(mut v, "200", "2.00×", s.factor == 2000, disabled, .Factor(2000))
+                    }
+                    v.text("bounds", if s.preserve_height { "Keep height • expand width" } else { "Keep width • reduce height" }, sub)
+                    option(mut v, "preserve", "Preserve height", s.preserve_height, disabled, .Preserve)
+                }
+                v.col("photo", ui.Box { style: card, gap: 8.0 }) { mut v =>
+                    v.text("title", "03   Photo output", ui.StyleId.none())
+                    v.row("formats", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "jpeg", "JPEG", s.photo == 0, disabled, .Photo(0))
+                        option(mut v, "png", "PNG", s.photo == 1, disabled, .Photo(1))
+                        option(mut v, "webp", "WebP", s.photo == 2, disabled, .Photo(2))
+                    }
+                    v.text("quality-label", "Quality • ${s.quality}%", sub)
+                    ui.kit.slider(mut v, "custom-quality", "Image compression quality", s.quality.to_f32(), ui.kit.SliderSpec { min: 80.0, max: 100.0, step: 1.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Quality(value.to_u64()) })
+                    v.row("quality", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "80", "80%", s.quality == 80, disabled, .Quality(80))
+                        option(mut v, "95", "95%", s.quality == 95, disabled, .Quality(95))
+                        option(mut v, "100", "100%", s.quality == 100, disabled, .Quality(100))
+                    }
+                }
+                v.col("video", ui.Box { style: card, gap: 8.0 }) { mut v =>
+                    v.text("title", "04   Video output", ui.StyleId.none())
+                    v.row("codecs1", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "auto", "Auto", s.codec == 0, disabled, .Codec(0))
+                        option(mut v, "avc", "H.264", s.codec == 1, disabled, .Codec(1))
+                    }
+                    v.row("codecs2", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "hevc", "HEVC", s.codec == 2, disabled, .Codec(2))
+                        option(mut v, "av1", "AV1", s.codec == 3, disabled, .Codec(3))
+                    }
+                    v.text("rate-label", "Bitrate • ${s.bitrate} Mbps", sub)
+                    ui.kit.slider(mut v, "custom-bitrate", "Video bitrate in Mbps", s.bitrate.to_f32(), ui.kit.SliderSpec { min: 4.0, max: 100.0, step: 1.0, width: 240.0, disabled }, .Dark, |value| -> Msg { .Bitrate(value.to_u64()) })
+                    v.row("rates", ui.Box { gap: 6.0 }) { mut v =>
+                        option(mut v, "8", "8", s.bitrate == 8, disabled, .Bitrate(8))
+                        option(mut v, "16", "16", s.bitrate == 16, disabled, .Bitrate(16))
+                        option(mut v, "40", "40", s.bitrate == 40, disabled, .Bitrate(40))
+                    }
+                    option(mut v, "audio", "Retain audio", s.copy_audio, disabled, .Audio)
+                    option(mut v, "hdr", "Preserve HDR when supported", s.hdr, disabled, .Hdr)
+                }
+            }
+        }
+        v.col("job", ui.Box { style: card, gap: 8.0 }) { mut v =>
+            v.text("status-label", if s.active { "EXPORT IN PROGRESS" } else { "STATUS" }, sub)
+            v.text_box("status", s.status, .Fill, .Fixed(38.0), ui.StyleId.none())
+            ui.kit.button(mut v, "export", if s.active { "Exporting…" } else { "Export selected media" }, ui.kit.ButtonStyle {
+                kind: .Primary, size: .Lg, fill: true, disabled: !can_export(s)
+            }, .Dark, .Export)
+        }
+    }
+}

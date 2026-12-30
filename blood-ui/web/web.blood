@@ -1,0 +1,125 @@
+namespace ods.web
+
+priv struct App {
+    state: ods.State
+    surface: ui.web.Surface<ods.Msg>
+}
+
+@export("open_surface")
+pub fn open_surface(w: f32, h: f32, reduced: u32) -> u64 {
+    let surface = ui.web.Surface.open<ods.Msg>(w, h, reduced != 0u32)
+    match std.hot.try_box_new<App>(App { state: ods.State {}, surface: move surface }) {
+        .Ok(handle) => handle
+        .Err(_) => 0u64
+    }
+}
+
+@export("close_surface")
+pub fn close_surface(handle: u64) -> u32 {
+    if std.hot.try_box_drop<App>(handle) { 1u32 } else { 0u32 }
+}
+
+@export("step_surface")
+pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut out: [u32]) -> u32 {
+    std.hot.try_with_box_mut<App, u32>(handle, |mut app| {
+        let hdr = app.surface.step_with(mut app.state, now_ns, kind, mods, a, b, ods.draw, ods.on)
+        ui.web.write_header(hdr, mut out)
+    }) ?? 0u32
+}
+
+@export("edit_surface")
+pub fn edit_surface(handle: u64, id: u64, time_ns: u64, basis: u64, command: u32, anchor: u32, caret: u32, data: [u8]) -> u32 {
+    std.hot.try_with_box_mut<App, u32>(handle, |mut app| {
+        if app.surface.edit_with(mut app.state, id, time_ns, basis, command, anchor, caret, data, ods.draw, ods.on) { 1u32 } else { 0u32 }
+    }) ?? 0u32
+}
+
+@export("ods_command")
+pub fn command(handle: u64) -> u32 {
+    std.hot.try_with_box_mut<App, u32>(handle, |mut app| { ods.take_command(mut app.state) }) ?? 0u32
+}
+
+// Return required size when too short (including a zero-length sizing request).
+@export("ods_export_payload")
+pub fn payload(handle: u64, mut out: [u8]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| {
+        let payload = ods.export_payload(app.state)
+        let bytes: [u8] = payload
+        if out.len() >= bytes.len() {
+            for i in 0..bytes.len() { out[i] = bytes[i] }
+        }
+        bytes.len().to_u32()
+    }) ?? 0u32
+}
+
+@export("ods_external")
+pub fn external(handle: u64, code: u32, data: [u8]) -> u32 {
+    if data.len() > 4096u64 || code < 101u32 || code > 103u32 { return 0u32 }
+    let value = try { std.text.from_utf8_slice(data)? } catch { std.Malformed => return 0u32 }
+    std.hot.try_with_box_mut<App, u32>(handle, |mut app| {
+        ods.external(mut app.state, code, value)
+        app.surface.win.invalidate()
+        1u32
+    }) ?? 0u32
+}
+
+@export("read_surface_quads")
+pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_quads(mut out) }) ?? 0u32
+}
+
+@export("read_surface_tris")
+pub fn read_surface_tris(handle: u64, mut out: [ui.engine.TriInst]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_tris(mut out) }) ?? 0u32
+}
+
+@export("read_surface_icons")
+pub fn read_surface_icons(handle: u64, mut out: [ui.engine.IconRun]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_icons(mut out) }) ?? 0u32
+}
+
+@export("read_surface_runs")
+pub fn read_surface_runs(handle: u64, mut out: [ui.engine.TextRun]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_runs(mut out) }) ?? 0u32
+}
+
+@export("read_surface_glyphs")
+pub fn read_surface_glyphs(handle: u64, mut out: [ui.engine.GlyphInst]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_glyphs(mut out) }) ?? 0u32
+}
+
+@export("read_surface_strokes")
+pub fn read_surface_strokes(handle: u64, mut out: [ui.engine.StrokeInst]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_strokes(mut out) }) ?? 0u32
+}
+
+@export("read_surface_images")
+pub fn read_surface_images(handle: u64, mut out: [ui.engine.ImageInst]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_images(mut out) }) ?? 0u32
+}
+
+@export("read_surface_clips")
+pub fn read_surface_clips(handle: u64, mut out: [ui.engine.ClipRect]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_clips(mut out) }) ?? 0u32
+}
+
+@export("read_surface_text")
+pub fn read_surface_text(handle: u64, mut out: [u8]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_text(mut out) }) ?? 0u32
+}
+
+@export("read_surface_controls")
+pub fn read_surface_controls(handle: u64, mut out: [ui.engine.A11yNode]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_controls(mut out) }) ?? 0u32
+}
+
+@export("read_surface_names")
+pub fn read_surface_names(handle: u64, mut out: [u8]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_names(mut out) }) ?? 0u32
+}
+
+@export("read_surface_surfaces")
+pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 {
+    std.hot.try_with_box<App, u32>(handle, |app| { app.surface.copy_surfaces(mut out) }) ?? 0u32
+}
+

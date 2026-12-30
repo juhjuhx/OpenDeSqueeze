@@ -1,0 +1,64 @@
+namespace ods_ios
+
+extern service Host {
+    fn command(handle: u64, command: u32, payload: [u8]) = "ods_ios_host_command"
+}
+
+priv struct App {
+    surface: ui.ios.Surface<ods.Msg>
+    state: ods.State
+}
+
+@export("blood_ios_open")
+pub fn ios_open(snapshot: [u8]) -> u64 {
+    let _ = snapshot // No persistence of user filenames or incomplete export commands.
+    std.hot.box_new<App>(App {
+        surface: ui.ios.Surface.new<ods.Msg>(1024u64, .Dark),
+        state: ods.State {},
+    })
+}
+
+@export("blood_ios_close")
+pub fn ios_close(handle: u64) {
+    let _ = std.hot.try_box_drop<App>(handle)
+}
+
+@export("blood_ios_snapshot")
+pub fn ios_snapshot(handle: u64, mut out: [u8]) -> u64 {
+    let _ = handle
+    let _ = out
+    0u64
+}
+
+@export("blood_ios_event")
+pub fn ios_event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, t_ns: u64,
+                 reduce_motion: bool, text: [u8]) -> u32 {
+    let _ = reduce_motion // Shared form currently declares no decorative animation.
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    provide { ui.WindowHost, Host } {
+        if kind == 1000u32 {
+            let payload: str = try {
+                std.text.from_utf8_slice(text)?
+            } catch {
+                std.Malformed { .. } => ""
+            }
+            if a >= 101i32 && a <= 103i32 {
+                ods.external(mut app.state, a.to_u32(), payload)
+                app.surface.window.invalidate()
+            }
+        } else {
+            let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns }
+            ui.ios.route_with(mut app.surface.window, mut app.state, ev, ods.draw, ods.on)
+        }
+        app.surface.frame_with(app.state, handle, ods.draw)
+        let command = ods.take_command(mut app.state)
+        if command != 0u32 {
+            let payload = if command == 2u32 { ods.export_payload(app.state) } else { "" }
+            let bytes = std.text.into_bytes(move payload)
+            Host.command(handle, command, bytes.view_of())
+        }
+    }
+    let requests = app.surface.requests(0u32, false)
+    std.hot.box_put<App>(handle, move app)
+    requests
+}
