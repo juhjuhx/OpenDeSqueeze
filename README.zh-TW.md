@@ -54,7 +54,7 @@ Android 匯出至 Pictures/OpenDeSqueeze 或 Movies/OpenDeSqueeze；Web 表單�
 
 ## 下載與安裝
 
-本分支為 **Blood V2 0.2.1 發行候選原始碼**，Android 0.2.1/code 3、iOS 0.2.1/build 2；在完整 CI 與正式發行完成前，不代表 0.2.1 已可下載。請從 [最新正式發行](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) 下載既有版本（已知公開版 [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0)），或從 [完整發行清單](https://github.com/juhjuhx/OpenDeSqueeze/releases) 選實際出現的 `v0.2.1-rc.*` 與同版 `manifest.json`、`SHA256SUMS`。CI 綠色不是實機、正式簽章或商業驗收。
+本文件對應 **Blood V2 0.2.1 原始碼**，Android 0.2.1/code 3、iOS 0.2.1/build 2。正式可下載版本以 [最新正式發行](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) 為準；如 0.2.1 尚未出現，可先使用已發布的 [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0)，或從 [完整發行清單](https://github.com/juhjuhx/OpenDeSqueeze/releases) 選擇實際存在的 `v0.2.1-rc.*`。下載同一版本的 `manifest.json`、`SHA256SUMS`。CI 綠色不是實機、正式簽章或商業驗收。
 
 | 平台 | 下載檔案 | 安裝與限制 |
 | --- | --- | --- |
@@ -100,7 +100,10 @@ Windows 改用 `py -3 -m http.server 8765 --bind 127.0.0.1 --directory <解壓�
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach v0.2.0  # 已發布 tag 範例；0.2.1 請選實際發行的 tag 或開發分支
+TAG=v0.2.1 # 若需要已存在的 RC，請自行指定該 tag
+# 0.2.1 尚未發布時，使用已存在的 v0.2.0。
+if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then TAG=v0.2.0; fi
+git switch --detach "$TAG"
 ```
 
 先安裝 [Blood 0.0.26](https://blood-lang.org/) 與目標平台相依工具。詳細設定、命令、驗證與輸出路徑請見 [BUILDING.md（含中文指南）](BUILDING.md)。
@@ -178,7 +181,9 @@ Linux/macOS 需 Git、Bash、Python 3。下方已知預覽 tag 是可重現的�
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-TAG=v0.2.0 # 已知已發布；0.2.1 實際發布後可改用 v0.2.1 或已存在的 RC tag
+TAG=v0.2.1 # 若需要已存在的 RC，請自行指定該 tag
+# 0.2.1 尚未發布時，使用已存在的 v0.2.0。
+if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then TAG=v0.2.0; fi
 git switch --detach "$TAG"  # 開發 main 時略過
 curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
 # 確認官方安裝腳本內容後再執行。

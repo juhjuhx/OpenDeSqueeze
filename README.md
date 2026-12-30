@@ -54,7 +54,7 @@ Android exports to Pictures/OpenDeSqueeze or Movies/OpenDeSqueeze; Web adds down
 
 ## Download and install
 
-This branch is **Blood V2 0.2.1 release-candidate source**, Android 0.2.1/code 3 and iOS 0.2.1/build 2. It is not a claim that 0.2.1 has been published before the full CI gate and release. Download the [latest published release](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) (known published [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0)), or choose an actually listed `v0.2.1-rc.*` from [all releases](https://github.com/juhjuhx/OpenDeSqueeze/releases) with matching `manifest.json` and `SHA256SUMS`. A green CI does not certify devices, production signing or commercial acceptance.
+This document describes **Blood V2 0.2.1 source**, Android 0.2.1/code 3 and iOS 0.2.1/build 2. The [latest published release](https://github.com/juhjuhx/OpenDeSqueeze/releases/latest) determines which version is available to download. If 0.2.1 is not listed yet, use the published [v0.2.0](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/v0.2.0), or choose an actually listed `v0.2.1-rc.*` from [all releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Download the matching `manifest.json` and `SHA256SUMS`. A green CI does not certify devices, production signing or commercial acceptance.
 
 | Platform | Asset | How to use / limitations |
 | --- | --- | --- |
@@ -100,7 +100,10 @@ Use a release tag for reproducibility or `main` for development. Do not follow t
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach v0.2.0  # published example; use actual 0.2.1 tag once published, or development branch
+TAG=v0.2.1 # to select an existing RC, set TAG to its actual tag
+# If 0.2.1 is not available, use the existing v0.2.0.
+if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then TAG=v0.2.0; fi
+git switch --detach "$TAG"
 ```
 
 Install [Blood 0.0.26](https://blood-lang.org/) and the platform prerequisites. Then select one target. [BUILDING.md](BUILDING.md) contains complete setup, verification, and output paths.
@@ -178,7 +181,9 @@ Prerequisites: Git, Bash and Python 3 on Linux/macOS. The versioned release tag 
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-TAG=v0.2.0 # known published; replace with v0.2.1 or an existing RC tag only after publication
+TAG=v0.2.1 # to select an existing RC, set TAG to its actual tag
+# If 0.2.1 is not available, use the existing v0.2.0.
+if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then TAG=v0.2.0; fi
 git switch --detach "$TAG"  # skip for main development
 curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
 # Review the official installer before executing it.

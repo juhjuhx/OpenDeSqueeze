@@ -1,6 +1,6 @@
 # Build OpenDeSqueeze Blood V2 / 自行編譯
 
-These are the Blood V2 0.2.1 candidate build commands (not a publication claim), reconciled with the [integrated GitHub Actions workflow](.github/workflows/blood-v2-integrated-release.yml). The prior geometry-only preview remains a compatibility path, not the V2 build procedure. Production signing and physical-device validation are separate.
+These are the Blood V2 0.2.1 source build commands (available versions are determined by the latest published release listing), reconciled with the [integrated GitHub Actions workflow](.github/workflows/blood-v2-integrated-release.yml). The prior geometry-only preview remains a compatibility path, not the V2 build procedure. Production signing and physical-device validation are separate.
 
 ## Source and toolchain / 原始碼與工具鏈
 
@@ -60,7 +60,7 @@ The 0.2.1 build also checks compiled launcher icon and exact version through `sc
 
 ### Android installation and upgrade / 安裝與更新
 
-Install via system APK installer or authorized `adb install -r app/build/outputs/apk/debug/app-debug.apk` only when the existing and new APK signatures/versions are compatible. Compare `apksigner verify --print-certs` results for the old and new packages. The 0.2.1 candidate keeps app ID `io.opendesqueeze`, versionCode 3 and versionName 0.2.1. The existing 0.2.0 tag remains historical; do not assume its debug certificate matches. Debug keys generated independently are not interchangeable. Back up client media, exports and settings; do not uninstall merely to force an update. A stable upgrade channel needs a persistent release key, higher version code and actual upgrade acceptance.
+Install via system APK installer or authorized `adb install -r app/build/outputs/apk/debug/app-debug.apk` only when the existing and new APK signatures/versions are compatible. Compare `apksigner verify --print-certs` results for the old and new packages. The 0.2.1 source keeps app ID `io.opendesqueeze`, versionCode 3 and versionName 0.2.1. The existing 0.2.0 tag remains historical; do not assume its debug certificate matches. Debug keys generated independently are not interchangeable. Back up client media, exports and settings; do not uninstall merely to force an update. A stable upgrade channel needs a persistent release key, higher version code and actual upgrade acceptance.
 
 Windows/Termux/Mobile Linux: the supported CI path is desktop Linux. Git Bash or WSL only works if all host SDK/NDK/compiler tools run in that environment; x86-64 Linux AAPT2 is not automatically runnable on ARM64 Android/Bionic. Do not use random patched toolchains. Such paths are conditional, not verified.
 

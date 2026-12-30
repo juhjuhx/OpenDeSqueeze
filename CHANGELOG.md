@@ -2,7 +2,7 @@
 
 All notable project changes should be recorded here.
 
-## [Unreleased] — 0.2.1 candidate
+## 0.2.1 — release-gated changes
 
 ### Added / Changed
 
@@ -10,7 +10,7 @@ All notable project changes should be recorded here.
 - Android version 0.2.1/code 3; iOS version 0.2.1/build 2.
 - Corrected Web title, lens-factor and STATUS glyph bounds; isolated hosted 360/440/1280 px export smoke passed.
 - Bilingual build instructions, historical actual silent UI recording and corrected Web screenshot evidence.
-- Versioned five-platform GitHub release-candidate workflow; actual 0.2.1 publication requires integrated gates.
+- Versioned five-platform GitHub release-candidate workflow; publication is determined by the integrated gates and the published release listing.
 
 ### Planned
 
