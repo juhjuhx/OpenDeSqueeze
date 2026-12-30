@@ -18,6 +18,7 @@ jobs:
         run: |
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - name: Compile Blood geometry to WebAssembly
         run: bash scripts/build-local.sh blood-wasm
@@ -38,6 +39,7 @@ jobs:
         run: |
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - name: Build using documented Linux library target
         run: bash scripts/build-local.sh blood-desktop
@@ -56,6 +58,7 @@ jobs:
       - run: |
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - name: Build using documented local Android target
         run: |
@@ -78,6 +81,7 @@ jobs:
       - run: |
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - name: Build using documented local iOS target
         run: bash ../scripts/build-local.sh blood-ios
