@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 890" role="img" aria-labelledby="title desc">
+  <title id="title">OpenDeSqueeze Blood V2 shared screen annotated control map</title>
+  <desc id="desc">Source-based illustration, not runtime screenshot. Shared default controls: media picker, lens factor 1.33, preserve height off, JPEG 95, Auto codec 16 Mbps audio on HDR off, export disabled before selection.</desc>
+  <rect width="1200" height="890" rx="24" fill="#101419"/>
+  <g font-family="system-ui,Arial,sans-serif">
+    <text x="48" y="53" fill="#f1f4f6" font-size="31" font-weight="700">The shared Blood screen</text>
+    <text x="48" y="82" fill="#a7b5c6" font-size="17">Source-based control map · illustrative layout, not a screenshot</text>
+  </g>
+  <rect x="55" y="112" width="485" height="735" rx="25" fill="#0c1015" stroke="#3a495b" stroke-width="2"/>
+  <g font-family="system-ui,Arial,sans-serif" fill="#f1f4f6">
+    <text x="77" y="148" font-size="23" font-weight="700">OpenDeSqueeze</text>
+    <text x="77" y="172" font-size="14" fill="#98a7b6">Anamorphic media • local processing</text>
+  </g>
+  <g fill="#182029" stroke="#394656">
+    <rect x="75" y="189" width="445" height="112" rx="12"/>
+    <rect x="75" y="313" width="445" height="177" rx="12"/>
+    <rect x="75" y="502" width="445" height="103" rx="12"/>
+    <rect x="75" y="617" width="445" height="130" rx="12"/>
+    <rect x="75" y="759" width="445" height="67" rx="12"/>
+  </g>
+  <g font-family="system-ui,Arial,sans-serif" fill="#edf1f5">
+    <text x="89" y="212" font-size="16" font-weight="650">01   Source media</text>
+    <text x="89" y="238" font-size="13" fill="#aeb8c4">No photos or videos selected</text>
+    <rect x="89" y="248" width="417" height="30" rx="7" fill="#303c49"/>
+    <text x="297" y="268" font-size="13" text-anchor="middle">Choose / replace media</text>
+    <text x="89" y="293" font-size="11" fill="#9ba8b6">Multiple selections are exported as a batch.</text>
+    <text x="89" y="336" font-size="16" font-weight="650">02   Lens factor</text>
+    <text x="89" y="362" font-size="22" font-weight="700">1.33×</text>
+    <path d="M89 376H503" stroke="#485667" stroke-width="4" stroke-linecap="round"/><circle cx="156" cy="376" r="6" fill="#f2b65d"/>
+    <g font-size="12" text-anchor="middle">
+      <g fill="#303c49"><rect x="89" y="386" width="134" height="25" rx="6"/><rect x="371" y="386" width="135" height="25" rx="6"/><rect x="89" y="418" width="134" height="25" rx="6"/><rect x="230" y="418" width="134" height="25" rx="6"/><rect x="371" y="418" width="135" height="25" rx="6"/></g>
+      <rect x="230" y="386" width="134" height="25" rx="6" fill="#f2b65d"/>
+      <text x="156" y="403">1.25×</text><text x="297" y="403" fill="#1b242c" font-weight="700">1.33×</text><text x="438" y="403">1.50×</text><text x="156" y="435">1.55×</text><text x="297" y="435">1.80×</text><text x="438" y="435">2.00×</text>
+    </g>
+    <text x="89" y="459" font-size="12" fill="#aeb8c4">Keep width • reduce height</text>
+    <rect x="89" y="466" width="417" height="18" rx="6" fill="#303c49"/><text x="297" y="479" font-size="11" text-anchor="middle">Preserve height</text>
+    <text x="89" y="526" font-size="16" font-weight="650">03   Photo output</text>
+    <g font-size="12" text-anchor="middle">
+      <rect x="89" y="537" width="134" height="26" rx="6" fill="#f2b65d"/><rect x="230" y="537" width="134" height="26" rx="6" fill="#303c49"/><rect x="371" y="537" width="135" height="26" rx="6" fill="#303c49"/>
+      <text x="156" y="554" fill="#1b242c" font-weight="700">JPEG</text><text x="297" y="554">PNG</text><text x="438" y="554">WebP</text>
+      <rect x="89" y="575" width="91" height="22" rx="5" fill="#303c49"/><text x="134" y="590">80%</text><rect x="187" y="575" width="91" height="22" rx="5" fill="#f2b65d"/><text x="232" y="590" fill="#17202a">95%</text><rect x="285" y="575" width="91" height="22" rx="5" fill="#303c49"/><text x="330" y="590">100%</text><text x="440" y="590" fill="#aeb8c4">Quality</text>
+    </g>
+    <text x="89" y="641" font-size="16" font-weight="650">04   Video output</text>
+    <g font-size="12" text-anchor="middle">
+      <rect x="89" y="650" width="98" height="23" rx="6" fill="#f2b65d"/><rect x="194" y="650" width="98" height="23" rx="6" fill="#303c49"/><rect x="299" y="650" width="98" height="23" rx="6" fill="#303c49"/><rect x="404" y="650" width="102" height="23" rx="6" fill="#303c49"/>
+      <text x="138" y="666" fill="#17202a">Auto</text><text x="243" y="666">H.264</text><text x="348" y="666">HEVC</text><text x="455" y="666">AV1</text>
+    </g>
+    <text x="89" y="694" font-size="12" fill="#aeb8c4">Bitrate • 16 Mbps</text>
+    <path d="M210 690H505" stroke="#485667" stroke-width="4"/><circle cx="248" cy="690" r="5" fill="#f2b65d"/>
+    <rect x="89" y="708" width="204" height="28" rx="6" fill="#f2b65d"/><rect x="300" y="708" width="206" height="28" rx="6" fill="#303c49"/>
+    <text x="191" y="726" font-size="12" fill="#17202a" text-anchor="middle">Retain audio ✓</text><text x="403" y="726" font-size="12" text-anchor="middle">Preserve HDR when supported</text>
+    <text x="89" y="780" font-size="11" fill="#aeb8c4">STATUS · Choose photos or videos to begin.</text>
+    <rect x="89" y="791" width="417" height="26" rx="6" fill="#49515b"/><text x="297" y="808" font-size="13" text-anchor="middle" fill="#b2bac4">Export selected media</text>
+  </g>
+  <g font-family="system-ui,Arial,sans-serif">
+    <g fill="#f2b65d"><circle cx="567" cy="245" r="13"/><circle cx="567" cy="390" r="13"/><circle cx="567" cy="550" r="13"/><circle cx="567" cy="667" r="13"/><circle cx="567" cy="790" r="13"/></g>
+    <g fill="#111820" font-size="13" font-weight="700" text-anchor="middle"><text x="567" y="250">1</text><text x="567" y="395">2</text><text x="567" y="555">3</text><text x="567" y="672">4</text><text x="567" y="795">5</text></g>
+    <g fill="#f1f4f6" font-size="20" font-weight="650"><text x="596" y="236">Choose original media</text><text x="596" y="380">Set ratio and direction</text><text x="596" y="540">Choose photo output</text><text x="596" y="657">Choose video output</text><text x="596" y="780">Export only after selection</text></g>
+    <g fill="#aeb8c4" font-size="16">
+      <text x="596" y="264">System picker; Web also supports drop.</text>
+      <text x="596" y="285">Hosts hold file paths, not the shared reducer.</text>
+      <text x="596" y="407">1.01–3.00×, presets + 0.01 slider.</text>
+      <text x="596" y="428">Toggle Preserve height to expand width.</text>
+      <text x="596" y="567">JPEG / PNG / WebP; quality 80–100%.</text>
+      <text x="596" y="588">Availability depends on the actual adapter.</text>
+      <text x="596" y="684">Auto / H.264 / HEVC / AV1; 4–100 Mbps.</text>
+      <text x="596" y="705">Do not assume codec/HDR support.</text>
+      <text x="596" y="807">Status tracks real progress; controls lock while busy.</text>
+      <text x="596" y="828">This screen has no live photo preview.</text>
+    </g>
+  </g>
+</svg>
