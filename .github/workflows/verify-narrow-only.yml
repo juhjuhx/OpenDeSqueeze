@@ -1,0 +1,47 @@
+name: One-off Blood Web narrow layout verification
+on:
+  push:
+    branches: [verify/blood-narrow-r1]
+permissions:
+  contents: read
+jobs:
+  narrow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up pinned toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Build shared UI and native WASM core
+        run: bash scripts/build-blood-web.sh
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/blood-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/blood-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test real glyph clipping and photo export at three viewport sizes
+        run: |
+          mkdir "$RUNNER_TEMP/stage" "$RUNNER_TEMP/proof"
+          unzip -q dist/OpenDeSqueeze-Web.zip -d "$RUNNER_TEMP/stage"
+          python3 scripts/verify-narrow-web.py "$RUNNER_TEMP/stage"
+          export BLOOD_PLAYWRIGHT="$RUNNER_TEMP/blood-browser/node_modules/playwright/index.mjs"
+          status=0
+          for width in 360 440 1280; do
+            mkdir "$RUNNER_TEMP/proof/$width"
+            ODS_WIDTH="$width" ODS_DOC_SCREENSHOTS="$RUNNER_TEMP/proof/$width" node scripts/check-blood-browser-narrow.mjs "$RUNNER_TEMP/stage" || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: narrow-layout-receipts
+          path: ${{ runner.temp }}/proof
+          if-no-files-found: error
