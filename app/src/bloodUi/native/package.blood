@@ -7,7 +7,7 @@ Package {
         Dep { name: "ui.android", source: .Blood, allow_ffi: true },
     ]
     ffi: Ffi {
-        symbols: ["blood_android_open", "blood_android_close", "blood_android_event", "blood_android_snapshot"]
+        symbols: ["blood_android_open", "blood_android_close", "blood_android_event", "blood_android_snapshot", "ods_android_command"]
         common: Link {
             c_sources: [
                 "android/host/native_activity.c", "android/host/vulkan_android.c",
