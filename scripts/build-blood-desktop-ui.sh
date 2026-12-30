@@ -11,8 +11,9 @@ esac
 bash scripts/build-local.sh blood-desktop
 (
   cd desktop/blood-native
-  blood check
-  blood build ods_desktop.main -o "$root/desktop/ods-native"
+  BLOOD_TOOLCHAIN=0.0.26 blood pkg lock
+  BLOOD_TOOLCHAIN=0.0.26 blood check
+  BLOOD_TOOLCHAIN=0.0.26 blood build ods_desktop.main -o "$root/desktop/ods-native"
 )
 if [[ "${1:-}" == "--build-only" ]]; then exit 0; fi
 python3 -c 'import PIL' || { echo "Install Pillow in the selected Python environment for still-image codecs" >&2; exit 1; }
