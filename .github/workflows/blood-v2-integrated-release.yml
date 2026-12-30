@@ -239,10 +239,13 @@ jobs:
             tag="preview-bloodv2-${GITHUB_SHA}"
             title="OpenDeSqueeze Blood V2 preview ${GITHUB_SHA:0:7}"
           fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Immutable release already exists: $tag"; exit 1
-          fi
-          notes="Exact source commit: $GITHUB_SHA. CI-verified release candidate (not stable): Android ARM64 debug APK, iOS ARM64 unsigned developer IPA, Web ZIP with shared WASM UI and pixel core, Linux x86-64 and macOS ARM64 native candidates requiring external runtime libraries. Physical devices, native desktop window, Windows native, stable signing/upgrade, HDR/VFR and commercial acceptance remain separate. Installation/build and platform limits: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md and BUILDING.md. SHA256SUMS and manifest.json identify these exact assets. Historical releases are preserved."
+          # An unpublished draft or orphan tag is also immutable. A network/API error is not a 404.
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | .id')"
+          [[ -z "$existing" ]] || { echo "Immutable release/draft already exists: $tag"; exit 1; }
+          tag_url="https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/tags/$tag"
+          tag_status="$(curl --silent --show-error --max-time 30 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' -o /dev/null -w '%{http_code}' "$tag_url")"
+          [[ "$tag_status" == 404 ]] || { echo "Cannot establish absent tag $tag (HTTP $tag_status)"; exit 1; }
+          notes="Exact source commit: $GITHUB_SHA. CI-verified release candidate (not stable): Android ARM64 debug APK, iOS ARM64 unsigned developer IPA, Web ZIP with shared WASM UI and pixel core, Linux x86-64 and macOS ARM64 native candidates requiring external runtime libraries. Physical devices, native desktop window, Windows native, stable signing/upgrade, HDR/VFR and commercial acceptance remain separate. Installation/build and platform limits: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md and https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/BUILDING.md. SHA256SUMS and manifest.json identify these exact assets. Historical releases are preserved."
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" release/* --target "$GITHUB_SHA" --draft --prerelease --title "$title" --notes "$notes"
           id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag and .draft == true) | .id')"
           [[ "$id" =~ ^[0-9]+$ ]]
@@ -264,6 +267,15 @@ jobs:
             cmp "release/$name" "$verify/assets/$name"
           done < <(jq -r '.assets[] | [.id,.name] | @tsv' "$verify/release-meta.json")
           (cd "$verify/assets" && sha256sum -c SHA256SUMS)
+          # Allocate the exact lightweight tag atomically after all asset checks, before publication.
+          # If GitHub already allocated it while staging the draft, verify rather than moving it.
+          tag_status="$(curl --silent --show-error --max-time 30 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' -o /dev/null -w '%{http_code}' "$tag_url")"
+          if [[ "$tag_status" == 404 ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --jq '.object.sha'
+          elif [[ "$tag_status" != 200 ]]; then
+            echo "Cannot verify tag identity (HTTP $tag_status)"; exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" | jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha'
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --jq '.html_url'
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$tag" '.draft == false and .prerelease == true and .target_commitish == $sha and .tag_name == $tag'
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
