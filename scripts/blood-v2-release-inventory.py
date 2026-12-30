@@ -6,7 +6,7 @@ root=Path("release")
 sha=os.environ.get("GITHUB_SHA","")
 if not re.fullmatch(r"[0-9a-f]{40}",sha): raise SystemExit("Exact commit required")
 expected={
- "OpenDeSqueeze-Android-Blood-native-debug.apk":{"AndroidManifest.xml","classes.dex","lib/arm64-v8a/libdesqueeze.so","lib/arm64-v8a/libdesqueeze_jni.so","lib/arm64-v8a/libods_android.so","lib/arm64-v8a/libods_pixels_jni.so"},
+ "OpenDeSqueeze-Android-Blood-native-debug.apk":{"AndroidManifest.xml","classes.dex","lib/arm64-v8a/libdesqueeze.so","lib/arm64-v8a/libdesqueeze_jni.so","lib/arm64-v8a/libods_android.so","lib/arm64-v8a/libods_pixels_jni.so","assets/licenses/Blood-MIT.txt"},
  "OpenDeSqueeze-iOS-Blood-native-unsigned.ipa":{"Payload/OpenDeSqueeze.app/Info.plist","Payload/OpenDeSqueeze.app/OpenDeSqueeze","Payload/OpenDeSqueeze.app/ThirdPartyLicenses/Blood-MIT.txt"},
  "OpenDeSqueeze-Web.zip":{"index.html","surface.wasm","desqueeze.wasm","media-host.js","runtime/host.js","runtime/LICENSE-Blood"},
  "OpenDeSqueeze-Blood-v2-desktop-linux-x64.zip":{"OpenDeSqueeze-Blood-v2-desktop-linux-x64/ods-native","OpenDeSqueeze-Blood-v2-desktop-linux-x64/libdesqueeze.so","OpenDeSqueeze-Blood-v2-desktop-linux-x64/launch-native.sh","OpenDeSqueeze-Blood-v2-desktop-linux-x64/BUILD-RECEIPT.txt"},
