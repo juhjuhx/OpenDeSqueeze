@@ -12,6 +12,7 @@ Run these commands from the repository root. **Targets are truthful about their 
 | `core` | Supported Blood compiler host | Blood 0.0.26 | Blood test/check/lint; no app |
 | `blood-android` | Compatible host and NDK | Blood 0.0.26, `ANDROID_NDK_HOME` | `blood-core/out/android/libdesqueeze.so` plus header |
 | `blood-ios` | macOS | Xcode and Blood 0.0.26 | `blood-core/out/Desqueeze.xcframework` |
+| `blood-desktop` | Linux x86-64/ARM64, macOS ARM64, experimental Windows x64 | Blood 0.0.26, Clang or MSVC platform linker | Native geometry `.so` / `.dylib` / `.dll`; no app |
 
 One-line Bash build after installing prerequisites:
 
@@ -19,7 +20,7 @@ One-line Bash build after installing prerequisites:
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
 ~~~
 
-Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`. See `bash scripts/build-local.sh help`.
+Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`, or `blood-desktop` for native geometry libraries. See `bash scripts/build-local.sh help`.
 
 Windows PowerShell 7:
 
@@ -27,7 +28,7 @@ Windows PowerShell 7:
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && .\scripts\build-local.ps1 web
 ~~~
 
-For Android on Windows, replace `web` with `android` and install Git Bash/JDK/Gradle/Android SDK. The Windows Blood compiler targets remain conditional on upstream toolchain support.
+For Android on Windows, replace `web` with `android` and install Git Bash/JDK/Gradle/Android SDK. The Windows Blood compiler targets remain conditional on upstream toolchain support. Run `./scripts/build-local.ps1 blood-desktop` to compile an experimental x64 Windows geometry DLL, after installing the Blood compiler and required native build tools.
 
 To use the extracted Web app, serve the `web/` folder on localhost (`python3 -m http.server 8765 --directory web`) or deploy it through HTTPS. The Web app currently retrieves Mediabunny from a CDN, so the ZIP contains an offline **app shell**, not a fully offline video conversion bundle. The existing conversion pipeline is not a Blood WASM port.
 
