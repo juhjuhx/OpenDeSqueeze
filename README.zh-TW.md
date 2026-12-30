@@ -4,7 +4,7 @@
 
 # OpenDeSqueeze
 
-**Android 本機批次 Anamorphic Desqueeze：照片與影片去擠壓校正工具。**
+**Android 與 Web 本機 Anamorphic Desqueeze；Blood 共用核心持續重寫中。**
 
 [English](README.md) · [架構](docs/ARCHITECTURE.md) · [建置](BUILDING.md) · [貢獻指南](CONTRIBUTING.md)
 
@@ -16,17 +16,37 @@
 
 安裝 APK 後，選取照片或影片、設定鏡頭倍率、確認輸出尺寸，再開始批次匯出。舊版更新前請確認簽章相容。
 
-### 本地一行建置
+### 終端機一行本地建置
 
-安裝 JDK 17、Gradle 9.5.0、Android SDK 36 / Build Tools 36.0.0 後，在 Bash 執行：
+以下指令都使用 `experimental/blood-rewrite` 開發分支。**Web 與 Android 是應用程式；Blood 目前產出幾何運算函式庫，不能當作完整 App 安裝。**
 
-```sh
+**Linux／macOS 建置 Web PWA**：需要 Node.js 22、Python 3。
+
+~~~sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
+~~~
+
+產出 `dist/OpenDeSqueeze-Web.zip`。可在原始碼目錄執行 `python3 -m http.server 8765 --directory web`，以 `http://localhost:8765` 開啟。影片轉檔仍依賴 CDN 載入 Mediabunny，目前不能宣稱完全離線轉檔。
+
+**Linux／macOS 建置 Android APK**：需要 JDK 17、Gradle 9.5.0、Android SDK Platform 36、Build Tools 36.0.0。
+
+~~~sh
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
-```
+~~~
 
-輸出：`app/build/outputs/apk/debug/app-debug.apk`。目前建置既有 Android App；iOS 與桌面版尚未提供可安裝產物。詳見 [平台建置指南](BUILDING.md) 與 [發布驗收清單](docs/RELEASE-CHECKLIST.md)。
+產出 `app/build/outputs/apk/debug/app-debug.apk`。仍是既有 Android App 的 Debug APK；覆蓋安裝前應核對簽章。
 
+**Windows PowerShell 7**：安裝 Git、Node.js 22 後可建置 Web；Android 另需 Gradle、SDK、JDK 與 Git Bash。
 
+~~~powershell
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && .\scripts\build-local.ps1 web
+~~~
+
+如需 APK，可將末尾參數改成 `android`。
+
+**Blood 共用核心**：需要 Blood 0.0.26。Linux／macOS 可執行 `bash scripts/build-local.sh core`；設定 `ANDROID_NDK_HOME` 後，`bash scripts/build-local.sh blood-android` 產出 Android ARM64 的 `libdesqueeze.so`。macOS＋Xcode 可用 `bash scripts/build-local.sh blood-ios` 產出 `Desqueeze.xcframework`。
+
+**限制**：目前仍沒有原生 Linux／macOS／Windows／Mobile Linux 安裝版，也沒有可安裝的 iOS App／IPA；Android Termux、ARM64 Linux 的 SDK／AAPT2 主機相容性尚未驗證。完整 Blood 媒體轉檔引擎仍在開發中。詳見 [BUILDING.md](BUILDING.md)、[Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml)、[跨平台本地建置 CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml)。
 
 OpenDeSqueeze 是一個用途非常集中的 Android 小工具：把變形寬銀幕鏡頭拍出的 squeezed 照片與影片，在手機上直接做幾何校正。
 

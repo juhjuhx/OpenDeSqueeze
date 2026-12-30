@@ -1,5 +1,42 @@
 # Building OpenDeSqueeze
 
+## Local builds by target
+
+Run these commands from the repository root. **Targets are truthful about their artifacts:** the iOS target produces only an XCFramework, Android Blood produces only a library, and desktop hosts can currently build the Web or Android edition, not native desktop executables.
+
+| Build target | Host | Prerequisites | Output |
+| --- | --- | --- | --- |
+| `web` | Linux/macOS Bash | Node.js 22, Python 3 | `dist/OpenDeSqueeze-Web.zip` |
+| `web` | Windows PowerShell 7 | Git, Node.js 22 | Same ZIP |
+| `android` | Linux/macOS/Windows | JDK 17, Gradle 9.5.0, Android SDK 36 and Build Tools 36.0.0; Bash for checks | Debug APK |
+| `core` | Supported Blood compiler host | Blood 0.0.26 | Blood test/check/lint; no app |
+| `blood-android` | Compatible host and NDK | Blood 0.0.26, `ANDROID_NDK_HOME` | `blood-core/out/android/libdesqueeze.so` plus header |
+| `blood-ios` | macOS | Xcode and Blood 0.0.26 | `blood-core/out/Desqueeze.xcframework` |
+
+One-line Bash build after installing prerequisites:
+
+~~~sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
+~~~
+
+Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`. See `bash scripts/build-local.sh help`.
+
+Windows PowerShell 7:
+
+~~~powershell
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && .\scripts\build-local.ps1 web
+~~~
+
+For Android on Windows, replace `web` with `android` and install Git Bash/JDK/Gradle/Android SDK. The Windows Blood compiler targets remain conditional on upstream toolchain support.
+
+To use the extracted Web app, serve the `web/` folder on localhost (`python3 -m http.server 8765 --directory web`) or deploy it through HTTPS. The Web app currently retrieves Mediabunny from a CDN, so the ZIP contains an offline **app shell**, not a fully offline video conversion bundle. The existing conversion pipeline is not a Blood WASM port.
+
+Existing local-build CI: [Android APK](.github/workflows/android.yml), [Web ZIP](.github/workflows/web.yml), [Blood Android/iOS libraries](.github/workflows/blood-core.yml), and [Linux/macOS/Windows Web smoke](.github/workflows/local-build-matrix.yml). Successful packaging does not prove runtime media quality or frame-processing speed.
+
+**Not built yet:** installable iOS IPA, native Windows/macOS/Linux apps, native ARM64 Mobile Linux app. Termux and ARM64 Linux Android toolchains are conditional on host-native AAPT2 and SDK compatibility; do not advertise these as verified one-command native builds.
+
+
+
 ## Requirements
 
 - JDK 17
@@ -79,10 +116,11 @@ Previous previews are debug-signed; independently generated debug keys are not i
 
 | Host | Target | Status |
 | --- | --- | --- |
-| Linux, macOS, Windows | Existing Android APK | Documented SDK/Gradle build |
+| Linux, macOS, Windows | Existing Android APK | Local Bash/PowerShell entrypoint; host SDK required |
 | Android / Termux | Android APK | Experimental; host-native Android SDK tools required |
 | Mobile Linux (ARM64) | Android APK | Experimental; compatible host tools required |
-| macOS + Xcode | Blood iOS core | Experimental CI recipe; not a complete iOS app |
+| macOS + Xcode | Blood iOS core | `blood-ios` local library recipe, not an iOS app |
+| Linux / macOS / Windows | Web PWA ZIP | `web` local build entrypoints and CI |
 | Linux / macOS / Windows | Native desktop application | Planned; no desktop application target yet |
 | iPhone terminal | Native iOS application | No supported on-device build/signing workflow |
 
@@ -151,4 +189,4 @@ Prefer source builds for Linux (including ARM64 mobile Linux), macOS and Windows
 
 ## Release acceptance
 
-See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoint also accepts `core` for Blood tests and checks. No iOS application build command is available until an app target exists.
+See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoints accept `web`, `core`, `blood-android`, and (macOS) `blood-ios`, in addition to `android`. No iOS application build command is available until an app target exists.

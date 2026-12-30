@@ -4,7 +4,7 @@
 
 # OpenDeSqueeze
 
-**Local-first batch anamorphic desqueeze for Android photos and video.**
+**Local-first anamorphic desqueeze for Android and Web. Experimental Blood shared geometry core.**
 
 [繁體中文](README.zh-TW.md) · [Architecture](docs/ARCHITECTURE.md) · [Build](BUILDING.md) · [Contributing](CONTRIBUTING.md)
 
@@ -21,17 +21,44 @@
 
 Install the APK, select photos or videos, choose your lens squeeze factor, check output dimensions and export. Check signing compatibility before upgrading.
 
-### Build locally in one line
+### Build locally from a terminal
 
-Install JDK 17, Gradle 9.5.0, Android SDK 36 / Build Tools 36.0.0, then run in Bash:
+All commands below use the development branch and the source you can inspect. **Web and Android are applications; Blood artifacts are geometry libraries, not installable applications.**
 
-```sh
+**Web PWA (Linux/macOS Bash):** Node.js 22 and Python 3 are required.
+
+~~~sh
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
+~~~
+
+Output: `dist/OpenDeSqueeze-Web.zip`. Extract it and run `python3 -m http.server 8765 --directory web` to open the app at `http://localhost:8765`. Video processing currently loads Mediabunny from a CDN, so **fully offline video processing is not yet supported**.
+
+**Android APK (Linux/macOS Bash or compatible Git Bash):** JDK 17, Gradle 9.5.0, Android SDK Platform 36 and Build Tools 36.0.0 are required.
+
+~~~sh
 git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh android
-```
+~~~
 
-Output: `app/build/outputs/apk/debug/app-debug.apk`. This builds the existing Android app. Installable iOS and desktop builds are not available yet. See [platform build guide](BUILDING.md) and [release checklist](docs/RELEASE-CHECKLIST.md).
+Output: `app/build/outputs/apk/debug/app-debug.apk`. This is a debug-signed build of the existing Android app; check signing compatibility before updating an installation.
 
+**Windows PowerShell 7:** Install Git and Node.js 22 to build Web, or add the Android prerequisites and Git Bash for the APK.
 
+~~~powershell
+git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && .\scripts\build-local.ps1 web
+~~~
+
+Change `web` to `android` for the APK. The Web build uses PowerShell's built-in ZIP packaging.
+
+**Blood geometry library (Linux/macOS; compiler 0.0.26):**
+
+~~~sh
+bash scripts/build-local.sh core
+bash scripts/build-local.sh blood-android
+~~~
+
+The Android Blood target requires `ANDROID_NDK_HOME` and builds `blood-core/out/android/libdesqueeze.so`. On macOS with Xcode, `bash scripts/build-local.sh blood-ios` generates `blood-core/out/Desqueeze.xcframework`.
+
+**Platform limits:** No native Linux, macOS, Windows or Mobile Linux application and no installable iOS app/IPA are built yet. Termux/ARM64 host SDK compatibility is unverified. These commands do not claim a completed Blood media-pipeline rewrite. See [BUILDING.md](BUILDING.md), [Web CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/web.yml), and [cross-platform build CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/workflows/local-build-matrix.yml).
 
 OpenDeSqueeze is a small Android utility for correcting footage shot through anamorphic lenses. It batch-processes photos and videos on-device, without uploading media and without bundling FFmpeg.
 

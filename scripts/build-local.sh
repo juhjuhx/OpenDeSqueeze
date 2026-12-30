@@ -3,11 +3,35 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:-android}"
 case "$target" in
+web)
+  command -v node >/dev/null || { echo 'Node.js 22 is required' >&2; exit 1; }
+  command -v python3 >/dev/null || { echo 'Python 3 is required' >&2; exit 1; }
+  node scripts/check-web.mjs
+  mkdir -p dist
+  python3 - <<'PY'
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+files = ['index.html', 'sw.js', 'manifest.webmanifest', 'LICENSE', 'assets/icon.svg']
+out = Path('dist/OpenDeSqueeze-Web.zip')
+with ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=9) as zipfile:
+    for name in files:
+        path = Path('web') / name
+        if not path.is_file():
+            raise SystemExit(f'Missing Web distribution file: {path}')
+        zipfile.write(path, name)
+with ZipFile(out) as zipfile:
+    if zipfile.testzip() is not None:
+        raise SystemExit('Web ZIP integrity verification failed')
+print(f'Web PWA: {out}')
+PY
+  ;;
 android)
   for cmd in java gradle; do command -v "$cmd" >/dev/null || { echo "Missing $cmd; see BUILDING.md" >&2; exit 1; }; done
   bash scripts/run-host-tests.sh
   bash scripts/verify-source.sh
   gradle :app:assembleDebug --stacktrace
+  test -s app/build/outputs/apk/debug/app-debug.apk || { echo "APK missing" >&2; exit 1; }
   echo "APK: app/build/outputs/apk/debug/app-debug.apk"
   ;;
 core)
@@ -15,6 +39,45 @@ core)
   cd blood-core
   blood test
   blood check
+  blood lint
   ;;
-*) echo "Unsupported target: $target (available: android, core)" >&2; exit 2;;
+blood-android)
+  command -v blood >/dev/null || { echo 'Blood compiler required' >&2; exit 1; }
+  ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+  test -n "$ndk" && test -d "$ndk" || { echo 'Set ANDROID_NDK_HOME to an installed Android NDK' >&2; exit 1; }
+  export ANDROID_NDK_HOME="$ndk"
+  (cd blood-core && blood test && blood check && blood lint)
+  (
+    cd blood-core
+    mkdir -p out/android
+    blood build desqueeze --target android-arm64 --emit cdylib --emit-header out/android/desqueeze.h -o out/android/libdesqueeze.so
+    test -s out/android/libdesqueeze.so && test -s out/android/desqueeze.h
+  )
+  echo 'Android Blood library: blood-core/out/android/libdesqueeze.so'
+  ;;
+blood-ios)
+  test "$(uname -s)" = Darwin || { echo 'Requires macOS + Xcode' >&2; exit 1; }
+  command -v xcodebuild >/dev/null || { echo 'Xcode is required' >&2; exit 1; }
+  command -v blood >/dev/null || { echo 'Blood compiler required' >&2; exit 1; }
+  (cd blood-core && blood test && blood check && blood lint)
+  (
+    cd blood-core
+    mkdir -p out/device out/simulator
+    blood build desqueeze --target ios-arm64 --emit staticlib --emit-header out/device/desqueeze.h -o out/device/libdesqueeze.a
+    blood build desqueeze --target ios-sim-arm64 --emit staticlib --emit-header out/simulator/desqueeze.h -o out/simulator/libdesqueeze.a
+    test -s out/device/libdesqueeze.a && test -s out/simulator/libdesqueeze.a
+    rm -rf out/Desqueeze.xcframework
+    xcodebuild -create-xcframework -library out/device/libdesqueeze.a -headers out/device -library out/simulator/libdesqueeze.a -headers out/simulator -output out/Desqueeze.xcframework
+    test -d out/Desqueeze.xcframework
+  )
+  echo 'iOS Blood library: blood-core/out/Desqueeze.xcframework'
+  ;;
+help|-h|--help)
+  echo 'Targets: android, web, core, blood-android, blood-ios'
+  echo 'web: Node.js 22 + Python 3 -> dist/OpenDeSqueeze-Web.zip'
+  echo 'android: JDK 17 + Gradle 9.5 + Android SDK 36 -> debug APK'
+  echo 'core: Blood geometry tests/check; blood-android: NDK; blood-ios: macOS/Xcode'
+  echo 'No installable iOS app or native desktop app is built by these commands.'
+  ;;
+*) echo "Unsupported target: $target; use help" >&2; exit 2;;
 esac
