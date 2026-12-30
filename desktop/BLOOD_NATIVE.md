@@ -18,8 +18,7 @@ bash scripts/build-blood-desktop-ui.sh              # launch
 ODS_TEST_NATIVE_MEDIA=1 python3 -m unittest discover -s desktop -p 'test_blood_media_host.py'
 ```
 
-Requires the media-core PR #8 and shared UI PR #9 code in the same tree. Do not
-launch an old geometry-only library with this host.
+Use current main or a Blood V2 release tag containing both the shared UI and pixel core. Do not launch an old geometry-only library with this host. Exact setup and build commands are in [BUILDING.md](../BUILDING.md#desktop).
 
 Native Mac picks files and an output folder using `ui.desktop`. Official upstream
 Linux desktop dialog implementation is Unsupported. Therefore Linux uses Zenity
@@ -45,5 +44,4 @@ macOS/Linux only; Windows is not runtime-verified.
   outputs already individually published before a failure may remain, no silent
   overwrite, no success claimed for partial batch.
 
-Current gate: Python source syntax checked; native UI compile, physical window,
-picker, export and hardware codec validation pending combined CI and runtime.
+Blood V2 b2d2a68 integrated CI built native Linux x64/macOS ARM64 binaries and ran photo/video native codec tests. See the current exact release's build receipt and manifest. Native graphical window, picker, hardware codec and physical device acceptance remain unverified.
