@@ -17,13 +17,12 @@ jobs:
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - run: blood test
-      - run: blood check
-      - run: blood lint
-      - run: |
+      - name: Build using documented local Android target
+        run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          mkdir -p out
-          blood build desqueeze --target android-arm64 --emit cdylib --emit-header out/desqueeze.h -o out/libdesqueeze.so
+          bash ../scripts/build-local.sh blood-android
+          cp out/android/libdesqueeze.so out/libdesqueeze.so
+          cp out/android/desqueeze.h out/desqueeze.h
       - uses: actions/upload-artifact@v4
         with:
           name: blood-android-core
@@ -40,13 +39,8 @@ jobs:
           curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
           sh "$RUNNER_TEMP/blood-install.sh"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - run: blood test
-      - run: blood check
-      - run: |
-          mkdir -p out/device out/simulator
-          blood build desqueeze --target ios-arm64 --emit staticlib --emit-header out/device/desqueeze.h -o out/device/libdesqueeze.a
-          blood build desqueeze --target ios-sim-arm64 --emit staticlib --emit-header out/simulator/desqueeze.h -o out/simulator/libdesqueeze.a
-          xcodebuild -create-xcframework -library out/device/libdesqueeze.a -headers out/device -library out/simulator/libdesqueeze.a -headers out/simulator -output out/Desqueeze.xcframework
+      - name: Build using documented local iOS target
+        run: bash ../scripts/build-local.sh blood-ios
       - uses: actions/upload-artifact@v4
         with:
           name: blood-ios-core
