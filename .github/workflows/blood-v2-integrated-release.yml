@@ -52,6 +52,8 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk release/OpenDeSqueeze-Android-Blood-native-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs release/OpenDeSqueeze-Android-Blood-native-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 release/OpenDeSqueeze-Android-Blood-native-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging release/OpenDeSqueeze-Android-Blood-native-debug.apk | grep "launchable-activity: name=\x27io.opendesqueeze.MainActivity\x27"
+          find app/build/generated -name BuildConfig.java -exec grep -H -E "BLOOD_UI_DEFAULT = true|REQUIRE_BLOOD_PIXELS = true" {} +
       - uses: actions/upload-artifact@v4
         with:
           name: release-android
