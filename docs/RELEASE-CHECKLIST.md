@@ -11,7 +11,7 @@ A versioned **release candidate** (`v0.2.0-rc.*`) is a pre-release, not a stable
 - [ ] Browser WASM ZIP: shared UI and pixel modules, host/ABI test and Chromium photo export smoke.
 - [ ] Linux x86-64 / macOS ARM64 native desktop ZIPs: executable and native library architecture, actual codec/pixel photo/video tests, explicit system runtime requirements. GUI runtime not validated.
 - [ ] Exact five-format inventory, ZIP integrity, SHA256SUMS and manifest bind to the same source commit.
-- [ ] Main candidates use a unique run-numbered semantic prerelease tag. Create a draft, download every uploaded asset again and byte-compare with the verified local artifact, check SHA256SUMS, then publish as a prerelease. Verify the release and tag commit. Never overwrite existing assets/tags, nor publish from a PR.
+- [ ] Main candidates use a unique run-numbered semantic prerelease tag. Create a draft, download every uploaded asset again and byte-compare with the verified local artifact, check SHA256SUMS, then publish as a prerelease. Verify the release and tag commit. Never overwrite existing drafts/assets/tags, nor publish from a PR. The exact lightweight tag is allocated or verified only after uploaded-asset verification and before making the draft public. A matching draft/tag, a non-404 preflight response, or any checksum mismatch blocks publication; investigate the retained draft, and intentionally start a new main workflow dispatch for a new run-numbered RC. Do not delete/rewrite an old tag or overwrite draft assets to make a rerun green.
 - [ ] Working installation links and reproducible build instructions in both READMEs and BUILDING.md.
 
 ## Stable / commercial release — additional gates
