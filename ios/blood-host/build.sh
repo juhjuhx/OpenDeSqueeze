@@ -19,7 +19,18 @@ git -C "$upstream" checkout -q --detach FETCH_HEAD
 test "$(git -C "$upstream" rev-parse HEAD)" = '5e39bf1df33b6f948a10ad29dc8060682bf0233d'
 cmp "$upstream/LICENSE" ios/blood-host/UPSTREAM_LICENSE.txt
 python3 ios/blood-host/patch-host.py "$upstream"
-cp -R blood-ui "$work/blood-ui"
+mkdir "$work/blood-ui"
+cp blood-ui/{package.blood,ui.blood} "$work/blood-ui/"
+# A path dependency is a workspace member; only the root may pin a toolchain.
+# Verify the source pin before removing it from the temporary copy.
+grep -Fx '    toolchain: "0.0.26"' "$work/blood-ui/package.blood"
+python3 - "$work/blood-ui/package.blood" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1]); s = p.read_text(); pin = '    toolchain: "0.0.26"\n'
+assert s.count(pin) == 1
+p.write_text(s.replace(pin, "", 1))
+PY
 mkdir "$work/ods_ios"
 cp ios/blood-host/{package.blood,host.blood} "$work/ods_ios/"
 # One archive avoids duplicate Blood runtime symbols when linking UI and geometry.
