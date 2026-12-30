@@ -264,9 +264,12 @@ public final class MainActivity extends Activity {
         for (SelectedMedia media : selected) {
             if (shown++ >= 12) { sb.append("…其余 ").append(selected.size() - 12).append(" 个\n"); break; }
             try {
-                DesqueezeMath.Size out = DesqueezeMath.calculate(media.width, media.height, factor, mode);
+                boolean rotatedVideo = media.isVideo() && DesqueezeMath.rotationSwapsAxes(media.rotationDegrees);
+                int displayWidth = rotatedVideo ? media.height : media.width;
+                int displayHeight = rotatedVideo ? media.width : media.height;
+                DesqueezeMath.Size out = DesqueezeMath.calculate(displayWidth, displayHeight, factor, mode);
                 sb.append(media.displayName).append("\n  ")
-                        .append(media.width).append('×').append(media.height)
+                        .append(displayWidth).append('×').append(displayHeight)
                         .append(" → ").append(out.width()).append('×').append(out.height());
                 if (media.isVideo() && media.rotationDegrees != 0) sb.append(" · rotation ").append(media.rotationDegrees).append('°');
                 sb.append('\n');

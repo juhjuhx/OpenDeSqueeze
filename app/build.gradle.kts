@@ -14,6 +14,11 @@ android {
         versionName = "0.1.0"
     }
 
+    sourceSets.getByName("main") {
+        java.srcDir("../blood-core/bridge/android")
+        jniLibs.srcDir(layout.buildDirectory.dir("generated/bloodJni"))
+    }
+
     buildFeatures {
         buildConfig = true
     }

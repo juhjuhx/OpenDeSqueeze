@@ -5,6 +5,8 @@ OUT="$ROOT/.host-test-out"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 javac -d "$OUT" \
+  "$ROOT/blood-core/bridge/android/Geometry.java" \
+  "$ROOT/app/src/main/java/io/opendesqueeze/core/ExifGeometry.java" \
   "$ROOT/app/src/main/java/io/opendesqueeze/core/DesqueezeMath.java" \
   "$ROOT/app/src/main/java/io/opendesqueeze/core/CodecPolicy.java" \
   "$ROOT/app/src/main/java/io/opendesqueeze/core/OutputNaming.java" \
