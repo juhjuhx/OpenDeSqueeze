@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" role="img" aria-labelledby="title desc">
+  <title id="title">Anamorphic desqueeze: preserve height or preserve width</title>
+  <desc id="desc">Synthetic geometric illustration, not a real photograph or export. At 1.33 times, portrait 4000 by 6000 expands to 5320 by 6000 or reduces to 4000 by 4510; even-aligned geometry.</desc>
+  <rect width="1200" height="540" rx="24" fill="#101419"/>
+  <g fill="#f3f4f6" font-family="system-ui,Arial,sans-serif">
+    <text x="48" y="55" font-size="30" font-weight="700">One lens factor, two output modes</text>
+    <text x="48" y="87" font-size="17" fill="#aeb8c4">Illustration • 4000 × 6000 portrait • 1.33× • not a photograph</text>
+    <text x="200" y="140" font-size="20" text-anchor="middle" font-weight="650">Squeezed input</text>
+    <text x="600" y="140" font-size="20" text-anchor="middle" font-weight="650">Preserve height</text>
+    <text x="1000" y="140" font-size="20" text-anchor="middle" font-weight="650">Preserve width</text>
+  </g>
+  <g fill="#19232d" stroke="#556778" stroke-width="2">
+    <rect x="100" y="160" width="200" height="300" rx="6"/>
+    <rect x="467" y="160" width="266" height="300" rx="6"/>
+    <rect x="900" y="197.25" width="200" height="225.5" rx="6"/>
+  </g>
+  <g stroke="#445663" stroke-width="1" stroke-dasharray="4 4">
+    <path d="M100 310H300M200 160V460M467 310H733M600 160V460M900 310H1100M1000 197.25V422.75"/>
+  </g>
+  <g stroke="#f2b65d" stroke-width="4" fill="#f2b65d" fill-opacity=".13">
+    <ellipse cx="200" cy="310" rx="48" ry="63.84"/>
+    <circle cx="600" cy="310" r="63.84"/>
+    <circle cx="1000" cy="310" r="48"/>
+  </g>
+  <g font-family="system-ui,Arial,sans-serif" text-anchor="middle">
+    <text x="200" y="495" fill="#ecf0f3" font-size="19" font-weight="600">4000 × 6000</text>
+    <text x="600" y="495" fill="#ecf0f3" font-size="19" font-weight="600">5320 × 6000</text>
+    <text x="1000" y="495" fill="#ecf0f3" font-size="19" font-weight="600">4000 × 4510</text>
+    <text x="600" y="520" fill="#aeb8c4" font-size="15">expand horizontal pixels</text>
+    <text x="1000" y="520" fill="#aeb8c4" font-size="15">reduce vertical pixels</text>
+  </g>
+  <g fill="none" stroke="#f2b65d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M320 310h115m-15-11 15 11-15 11M753 310h115m-15-11 15 11-15 11"/>
+  </g>
+</svg>
