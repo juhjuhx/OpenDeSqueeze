@@ -25,6 +25,16 @@ if [[ -n "$shader" ]]; then cp "$shader" "$stage/runtime/ui.wgsl"; fi
 python3 scripts/patch-blood-web-host.py "$stage/runtime"
 # Build both UI packages in an isolated workspace: .Path resolution requires a common ancestor.
 cp -R blood-ui "$uiwork/"
+# In a workspace toolchain belongs to its root, not member packages.
+python3 - "$uiwork" <<'PYMEM'
+from pathlib import Path
+import sys
+root=Path(sys.argv[1])
+for path in [root/"blood-ui/package.blood", root/"blood-ui/web/package.blood"]:
+    src=path.read_text(); pin='    toolchain: "0.0.26"\n'
+    assert src.count(pin)==1, path
+    path.write_text(src.replace(pin, ""))
+PYMEM
 cat > "$uiwork/workspace.blood" <<'BLOOD'
 Workspace { members: ["blood-ui", "blood-ui/web"], toolchain: "0.0.26" }
 BLOOD
