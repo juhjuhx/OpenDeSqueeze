@@ -1,0 +1,9 @@
+# Android Blood UI host
+
+The native Blood compositor is sourced from [Blood v0.0.26 Android View host](https://github.com/anomalyco/blood/tree/5e39bf1df33b6f948a10ad29dc8060682bf0233d/pkg/ui/android), MIT (copyright 2026 Anomaly); its license is included in the APK assets. No copied UI is maintained in Java. The shared `blood-ui/` package is the UI source. The C bridge dispatches bounded commands to the app's existing Java SAF picker, MediaInspector and ProcessingService; storage permissions, platform codecs and media I/O remain Android responsibilities.
+
+Build with `bash scripts/build-blood-ui-android.sh` after the shared UI package has been integrated, then `ODS_REQUIRE_BLOOD_ANDROID=1 bash scripts/build-local.sh android`. The generated SDK and native library are opt-in and isolated in build directories. Android API 28+ on ARM64 is required. The legacy screen exposes **Blood UI preview (native rendering)** only when the BloodView class is packaged; the compatibility launcher and export path remain available, so an unvalidated renderer cannot make the prior release inaccessible.
+
+Host protocol: command 1 picks files (empty payload); command 2 exports the selected files (8 ASCII TSV fields: factor thousandths, preserveHeight 0/1, JPEG/PNG/WEBP, quality 80–100, AUTO/AVC/HEVC/AV1, bitrate preset, copyAudio 0/1, HDR 0/1). Events 101/102/103 return selection summary/status/active. File URIs and paths never enter Blood. Events must be posted to the current attached view; native acceptance only means queued, not export success. Android job and picker lifecycle remains with the Activity/service. Native UI snapshots deliberately do not persist stale URIs/jobs. Render, physical picker and codec acceptance still require a compatible device.
+
+Blood source, compile symbols, and 16-KiB ELF alignment are checked during native builds. This is an opt-in migration preview, not an assertion of device or full-stack production readiness.

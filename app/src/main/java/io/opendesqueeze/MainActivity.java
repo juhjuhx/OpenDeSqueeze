@@ -37,6 +37,8 @@ import java.util.concurrent.Executors;
 
 import org.opendesqueeze.blood.Geometry;
 
+import io.opendesqueeze.blood.BloodHostProtocol;
+import io.opendesqueeze.blood.BloodViewHost;
 import io.opendesqueeze.core.CodecPolicy;
 import io.opendesqueeze.core.DesqueezeMath;
 import io.opendesqueeze.media.MediaInspector;
@@ -66,6 +68,9 @@ public final class MainActivity extends Activity {
     private CheckBox copyAudio;
     private CheckBox experimentalHdr;
     private Button exportButton;
+    private BloodViewHost bloodHost;
+    private boolean processing;
+    private boolean inspecting;
 
     private final BroadcastReceiver progressReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -73,6 +78,13 @@ public final class MainActivity extends Activity {
             int done = intent.getIntExtra(ProcessingService.EXTRA_DONE, 0);
             int total = intent.getIntExtra(ProcessingService.EXTRA_TOTAL, 0);
             String message = intent.getStringExtra(ProcessingService.EXTRA_MESSAGE);
+            boolean finished = intent.getBooleanExtra(ProcessingService.EXTRA_FINISHED, false);
+            processing = !finished;
+            if (bloodHost != null) {
+                bloodHost.status(message == null ? (done + "/" + total) : message);
+                bloodHost.active(processing || inspecting);
+                return;
+            }
             progressBar.setMax(Math.max(1, total));
             progressBar.setProgress(done);
             statusText.setText(message == null ? (done + "/" + total) : message);
@@ -84,7 +96,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(buildUi());
+        if (getIntent().getBooleanExtra(BloodViewHost.EXTRA_PREVIEW, false)) {
+            try {
+                bloodHost = BloodViewHost.create(this, this::onBloodCommand);
+                setContentView(bloodHost.view());
+                bloodHost.view().post(this::syncBloodView);
+            } catch (Exception | LinkageError e) {
+                bloodHost = null;
+                setContentView(buildUi());
+                Toast.makeText(this, "Blood UI 无法加载，保留现有兼容界面。", Toast.LENGTH_LONG).show();
+            }
+        } else setContentView(buildUi());
         registerProgressReceiver();
         maybeRequestNotifications();
         maybeRequestLegacyStorage();
@@ -93,7 +115,49 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         super.onDestroy();
         try { unregisterReceiver(progressReceiver); } catch (IllegalArgumentException ignored) {}
+        if (bloodHost != null) bloodHost.close();
         inspectorExecutor.shutdownNow();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && bloodHost != null) syncBloodView();
+    }
+
+    private void syncBloodView() {
+        if (bloodHost == null) return;
+        StringBuilder summary = new StringBuilder();
+        if (!selected.isEmpty()) {
+            summary.append(selected.size()).append(" files\n");
+            int count = 0;
+            for (SelectedMedia media : selected) {
+                if (count++ >= 12) break;
+                boolean rotated = media.isVideo() && DesqueezeMath.rotationSwapsAxes(media.rotationDegrees);
+                summary.append(media.displayName).append(" · ").append(rotated ? media.height : media.width)
+                        .append('×').append(rotated ? media.width : media.height).append('\n');
+            }
+        }
+        bloodHost.selection(summary.toString());
+        bloodHost.active(processing || inspecting);
+    }
+
+    private void onBloodCommand(int kind, byte[] payload) {
+        if (bloodHost == null || isFinishing() || isDestroyed()) return;
+        if (processing || inspecting) {
+            bloodHost.status("A task is already active.");
+            bloodHost.active(true);
+            return;
+        }
+        try {
+            if (kind == BloodHostProtocol.PICK && payload.length == 0) pickMedia();
+            else if (kind == BloodHostProtocol.EXPORT) {
+                if (selected.isEmpty()) throw new IllegalArgumentException("Select media first");
+                submitExport(BloodHostProtocol.parseExport(payload));
+            } else throw new IllegalArgumentException("Unknown host command");
+        } catch (Exception e) {
+            bloodHost.status("Cannot start: " + e.getMessage());
+            bloodHost.active(false);
+        }
     }
 
     private View buildUi() {
@@ -116,6 +180,14 @@ public final class MainActivity extends Activity {
         TextView upgrade = text("预览版：升级需使用相同 APK 签名；如果安装失败，请先备份媒体和应用数据，不要直接卸载旧版。", 12, false);
         upgrade.setTextColor(Color.rgb(183, 187, 196));
         root.addView(upgrade, marginTop(6));
+        if (BloodViewHost.isPackaged(this)) {
+            Button nativeUi = button("Blood UI 预览（原生渲染）");
+            nativeUi.setOnClickListener(v -> {
+                if (processing || inspecting) return;
+                startActivity(new Intent(this, MainActivity.class).putExtra(BloodViewHost.EXTRA_PREVIEW, true));
+            });
+            root.addView(nativeUi, marginTop(8));
+        }
 
         Button pick = button("选择照片 / 影片");
         pick.setOnClickListener(v -> pickMedia());
@@ -219,7 +291,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_PICK_MEDIA || resultCode != RESULT_OK || data == null) return;
+        if (requestCode != REQ_PICK_MEDIA) return;
+        if (resultCode != RESULT_OK || data == null) {
+            if (bloodHost != null) { syncBloodView(); bloodHost.status("Selection cancelled"); }
+            return;
+        }
 
         ArrayList<Uri> uris = new ArrayList<>();
         if (data.getData() != null) uris.add(data.getData());
@@ -235,8 +311,9 @@ public final class MainActivity extends Activity {
             } catch (SecurityException ignored) {}
         }
 
-        statusText.setText("读取媒体信息…");
-        exportButton.setEnabled(false);
+        inspecting = true;
+        if (bloodHost != null) { bloodHost.status("Reading media…"); bloodHost.active(true); }
+        else { statusText.setText("读取媒体信息…"); exportButton.setEnabled(false); }
         inspectorExecutor.execute(() -> {
             List<SelectedMedia> inspected = new ArrayList<>();
             List<String> errors = new ArrayList<>();
@@ -245,8 +322,15 @@ public final class MainActivity extends Activity {
                 catch (Exception e) { errors.add(uri + ": " + e.getMessage()); }
             }
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                inspecting = false;
                 selected.clear();
                 selected.addAll(inspected);
+                if (bloodHost != null) {
+                    syncBloodView();
+                    bloodHost.status(errors.isEmpty() ? "Media ready" : (errors.size() + " files could not be read"));
+                    return;
+                }
                 refreshPreview();
                 exportButton.setEnabled(!selected.isEmpty());
                 statusText.setText(errors.isEmpty() ? "已读取 " + selected.size() + " 个文件" : "有 " + errors.size() + " 个文件无法读取");
@@ -298,15 +382,27 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
-        exportButton.setEnabled(false);
-        progressBar.setMax(selected.size());
-        progressBar.setProgress(0);
-        statusText.setText("建立任务…");
+        submitExport(settings);
+    }
+
+    private void submitExport(ExportSettings settings) {
+        if (selected.isEmpty() || processing || inspecting) return;
+        processing = true;
+        if (bloodHost != null) {
+            bloodHost.status("Starting export…");
+            bloodHost.active(true);
+        } else {
+            exportButton.setEnabled(false);
+            progressBar.setMax(selected.size());
+            progressBar.setProgress(0);
+            statusText.setText("建立任务…");
+        }
         try {
             ProcessingService.enqueue(this, Collections.unmodifiableList(new ArrayList<>(selected)), settings);
         } catch (Exception e) {
-            exportButton.setEnabled(true);
-            statusText.setText("无法启动：" + e.getMessage());
+            processing = false;
+            if (bloodHost != null) { bloodHost.status("Cannot start: " + e.getMessage()); bloodHost.active(false); }
+            else { exportButton.setEnabled(true); statusText.setText("无法启动：" + e.getMessage()); }
         }
     }
 

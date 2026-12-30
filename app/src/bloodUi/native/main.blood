@@ -1,0 +1,72 @@
+namespace ods_android;
+
+extern service AndroidCommands {
+    fn dispatch(kind: u32, payload: [u8]) -> bool = "ods_android_command";
+}
+
+struct Host {
+    state: ods.State
+    surface: ui.android.Surface<ods.Msg>
+}
+
+@export("blood_android_open")
+pub fn open(snapshot: [u8]) -> u64 {
+    let _ = snapshot
+    let host = Host {
+        state: ods.State {},
+        surface: ui.android.Surface.new<ods.Msg>(512u64, .Dark),
+    }
+    std.hot.box_new<Host>(move host)
+}
+
+@export("blood_android_close")
+pub fn close(handle: u64) -> bool {
+    std.hot.try_box_drop<Host>(handle)
+}
+
+@export("blood_android_event")
+pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64,
+             reduce_motion: bool, text: [u8]) -> u32 {
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    let flags = std.hot.try_with_box_mut<Host, u32>(handle) { mut host =>
+        host.surface.inner.window.prefer(if reduce_motion { .Reduced } else { .Full })
+        if kind == ui.android.EV_EXTERNAL {
+            ods.external(mut host.state, a.to_u32(), std.text.from_utf8_lossy(text))
+            host.surface.inner.window.invalidate()
+        } else {
+            ui.android.route_with(mut host.surface.inner.window, mut host.state, ev, ods.draw, ods.on)
+        }
+        let command = ods.take_command(mut host.state)
+        if command != 0u32 {
+            let payload = if command == 2u32 { ods.export_payload(host.state) } else { "" }
+            let bytes = ui.engine.shell_bytes(payload)
+            let accepted = provide { AndroidCommands } { AndroidCommands.dispatch(command, bytes.view_of()) }
+            if !accepted {
+                ods.external(mut host.state, 102u32, "Android host not available")
+                ods.external(mut host.state, 103u32, "0")
+                host.surface.inner.window.invalidate()
+            }
+        }
+        if kind == ui.engine.EV_TICK {
+            provide { ui.WindowHost } {
+                ui.android.Surface.frame_with(mut host.surface, host.state, handle, ods.draw)
+            }
+        }
+        ui.android.Surface.requests(host.surface, 0u32, false)
+    }
+    match flags {
+        .Some(value) => value
+        .None => 0u32
+    }
+}
+
+// Media URI ownership remains with Android's Activity and persisted permissions.
+// No secret, stale selection or active-job token is restored from UI snapshots.
+@export("blood_android_snapshot")
+pub fn snapshot(handle: u64, mut out: [u8]) -> u64 {
+    let _ = handle
+    let _ = out
+    0u64
+}
+
+pub fn main() -> u8 { 0u8 }
