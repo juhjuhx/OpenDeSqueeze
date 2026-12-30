@@ -1,0 +1,69 @@
+namespace ods
+
+test "defaults and exact host wire payload" {
+    let s = State {}
+    assert !can_export(s)
+    assert export_payload(s) == "1330\t0\tJPEG\t95\tAUTO\t16\t1\t0"
+    update(mut s, .Factor(2000))
+    update(mut s, .Preserve)
+    update(mut s, .Photo(2))
+    update(mut s, .Quality(80))
+    update(mut s, .Codec(3))
+    update(mut s, .Bitrate(40))
+    update(mut s, .Audio)
+    update(mut s, .Hdr)
+    assert export_payload(s) == "2000\t1\tWEBP\t80\tAV1\t40\t0\t1"
+}
+
+test "picker and export commands are one-shot and busy guarded" {
+    let s = State {}
+    update(mut s, .Export)
+    assert take_command(mut s) == 0u32
+    update(mut s, .Pick)
+    update(mut s, .Pick)
+    assert take_command(mut s) == 1u32
+    assert take_command(mut s) == 0u32
+    external(mut s, 101u32, "3 files selected")
+    assert can_export(s)
+    update(mut s, .Export)
+    update(mut s, .Export)
+    assert take_command(mut s) == 2u32
+    assert take_command(mut s) == 0u32
+    assert s.active && !can_export(s)
+    update(mut s, .Factor(2000))
+    assert s.factor == 1330
+    external(mut s, 101u32, "")
+    assert s.selection == "3 files selected"
+    external(mut s, 102u32, "2 exported; 1 failed")
+    assert s.status == "2 exported; 1 failed"
+    external(mut s, 103u32, "0")
+    assert can_export(s)
+    external(mut s, 101u32, "")
+    assert !can_export(s)
+}
+
+test "invalid input is rejected without mutation" {
+    let s = State {}
+    update(mut s, .Factor(1000))
+    update(mut s, .Factor(3001))
+    update(mut s, .Photo(3))
+    update(mut s, .Quality(101))
+    update(mut s, .Codec(4))
+    update(mut s, .Bitrate(101))
+    external(mut s, 103u32, "unexpected")
+    assert export_payload(s) == "1330\t0\tJPEG\t95\tAUTO\t16\t1\t0"
+}
+
+test "camera-width native scene presents selection and export" {
+    let s = State {}
+    let w = ui.Scene.open<Msg>(256, 360.0, 780.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let pick = ui.key("root").child("workspace").child("workspace-content").child("sources").child("pick")
+    w.input_with(mut s, .Activate { id: pick }, draw, on)
+    assert take_command(mut s) == 1u32
+    external(mut s, 101u32, "2 selected")
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    assert can_export(s)
+}
