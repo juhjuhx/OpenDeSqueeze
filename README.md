@@ -227,7 +227,7 @@ The app detects common HDR transfer metadata and blocks HDR processing by defaul
 
 OpenDeSqueeze does not request `INTERNET`.
 
-Your source files are read through Android's media/document APIs and outputs are written to the device's media store. There is no account, analytics SDK, cloud processing service, or remote upload path in the current project.
+Your source files are read through Android's media/document APIs and outputs are written to the device's media store. There is no account, analytics SDK, cloud processing service or remote media upload path in the Android app. Web video requires a CDN library download, not a media upload.
 
 ## Install / build
 
@@ -242,7 +242,7 @@ A stable release signing workflow is planned before a formal 1.0 release.
 
 ### Upgrade and build on your own device
 
-Existing Android users should check signing compatibility before installing an update. See [upgrade instructions](BUILDING.md#upgrading-an-existing-android-installation). The [local build matrix](BUILDING.md#local-builds-platform-support) covers desktop Android builds, experimental Termux and mobile Linux routes, iOS signing limitations and planned native desktop support. The Blood branch is not yet a verified in-place upgrade or a complete iOS/desktop application.
+Existing Android users should check signing compatibility before installing an update. See [upgrade instructions](BUILDING.md#upgrading-an-existing-android-installation). The [local build matrix](BUILDING.md#local-builds-platform-support) covers desktop Android builds, experimental Termux and mobile Linux routes, iOS signing limitations and source-first desktop support. The Blood branch is not yet a verified in-place upgrade or a complete iOS/desktop application.
 
 ## Contributing
 
@@ -273,7 +273,7 @@ OpenDeSqueeze v0.1 is a clean-room implementation built on Android framework API
 
 ## Desktop CLI preview
 
-A Blood-backed FFmpeg converter is available in [desktop/](desktop/README.md). Linux CI exercises a real video conversion. Native GUI and installers remain pending.
+A Blood-backed FFmpeg converter is available in [desktop/](desktop/README.md). Linux CI exercises a real video conversion. The Python/Tk GUI is available as source; interactive validation and signed installers remain pending.
 
 
 

@@ -597,9 +597,11 @@ async function processPhoto() {
   const mime = els.photoFormat.value;
   const quality = mime === 'image/jpeg' ? Number(els.jpegQuality.value) / 100 : undefined;
   setProgress(0.72, '編碼輸出…');
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('瀏覽器無法輸出所選圖片格式。')), mime, quality));
-  verifyOutputMime(blob, mime);
-  canvas.width = canvas.height = 1;
+  let blob;
+  try {
+    blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('瀏覽器無法輸出所選圖片格式。')), mime, quality));
+    verifyOutputMime(blob, mime);
+  } finally { canvas.width = canvas.height = 1; }
   const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
   return new File([blob], `${outputBaseName()}.${ext}`, { type: mime });
 }
