@@ -72,11 +72,31 @@ blood-ios)
   )
   echo 'iOS Blood library: blood-core/out/Desqueeze.xcframework'
   ;;
+blood-desktop)
+  command -v blood >/dev/null || { echo 'Blood compiler is required' >&2; exit 1; }
+  case "$(uname -s):$(uname -m)" in
+    Linux:x86_64) platform=linux-x64; library=libdesqueeze.so ;;
+    Linux:aarch64|Linux:arm64) platform=linux-arm64; library=libdesqueeze.so ;;
+    Darwin:arm64) platform=macos-arm64; library=libdesqueeze.dylib ;;
+    *) echo 'Supported Blood desktop library hosts: Linux x86-64/ARM64, macOS Apple Silicon. Use PowerShell on Windows.' >&2; exit 1 ;;
+  esac
+  (
+    cd blood-core
+    blood test
+    blood check
+    blood lint
+    mkdir -p out/desktop
+    blood build desqueeze --target "$platform" --emit cdylib --emit-header out/desktop/desqueeze.h -o "out/desktop/$library"
+    test -s "out/desktop/$library" && test -s out/desktop/desqueeze.h
+  )
+  echo "Blood desktop geometry library: blood-core/out/desktop/$library"
+  ;;
 help|-h|--help)
-  echo 'Targets: android, web, core, blood-android, blood-ios'
+  echo 'Targets: android, web, core, blood-android, blood-ios, blood-desktop'
   echo 'web: Node.js 22 + Python 3 -> dist/OpenDeSqueeze-Web.zip'
   echo 'android: JDK 17 + Gradle 9.5 + Android SDK 36 -> debug APK'
-  echo 'core: Blood geometry tests/check; blood-android: NDK; blood-ios: macOS/Xcode'
+  echo 'core: Blood geometry checks; blood-android: NDK; blood-ios: macOS/Xcode'
+  echo 'blood-desktop: native Blood geometry library (Linux x64/ARM64 or macOS ARM64)'
   echo 'No installable iOS app or native desktop app is built by these commands.'
   ;;
 *) echo "Unsupported target: $target; use help" >&2; exit 2;;
