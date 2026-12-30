@@ -1,0 +1,62 @@
+name: Documentation real Web recording
+on:
+  push:
+    branches: [docs/blood-v2-real-video]
+    paths:
+      - '.github/workflows/docs-web-recording.yml'
+      - 'scripts/check-blood-browser.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: docs-web-recording-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  BLOOD_TOOLCHAIN: '0.0.26'
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install WebAssembly linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld ffmpeg
+      - name: Install pinned toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh -o "$RUNNER_TEMP/blood-install.sh"
+          sh "$RUNNER_TEMP/blood-install.sh"
+          "$HOME/.blood/bin/blood" toolchain install 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/build-blood-web.sh
+      - name: Browser photo export smoke
+        timeout-minutes: 10
+        env:
+          # Only documentation PRs opt in; main/tag/native release package contents are unchanged.
+          ODS_DOC_SCREENSHOTS: ${{ runner.temp }}/ods-doc-screenshots
+          ODS_DOC_HEAD_SHA: ${{ github.sha }}
+          ODS_DOC_VIDEO: '1'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/blood-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/blood-browser/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir "$RUNNER_TEMP/blood-web-stage"
+          unzip -q dist/OpenDeSqueeze-Web.zip -d "$RUNNER_TEMP/blood-web-stage"
+          BLOOD_PLAYWRIGHT="$RUNNER_TEMP/blood-browser/node_modules/playwright/index.mjs" node scripts/check-blood-browser.mjs "$RUNNER_TEMP/blood-web-stage"
+      - name: Verify actual WebM and create animated preview
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ods-doc-screenshots"
+          test -s web-ui-demo.webm
+          ffprobe -v error -show_streams -show_format -of json web-ui-demo.webm > recording-probe.json
+          jq -e '[.streams[] | select(.codec_type == "video" and .width == 440 and .height == 850)] | length == 1' recording-probe.json
+          jq -e '[.streams[] | select(.codec_type == "audio")] | length == 0' recording-probe.json
+          ffmpeg -v error -i web-ui-demo.webm -vf 'fps=8,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse' -loop 0 web-ui-demo.gif
+          test -s web-ui-demo.gif
+          sha256sum web-ui-demo.webm web-ui-demo.gif recording-probe.json receipt.json > recording-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-web-video-${{ github.sha }}
+          path: ${{ runner.temp }}/ods-doc-screenshots/
+          if-no-files-found: error
