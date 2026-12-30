@@ -257,7 +257,10 @@ jobs:
           while IFS=$'\t' read -r asset_id name; do
             [[ "$asset_id" =~ ^[0-9]+$ ]]
             [[ "$name" != */* && "$name" != .* && -f "release/$name" ]]
-            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$verify/assets/$name"
+            curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+              -H 'Accept: application/octet-stream' -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" -o "$verify/assets/$name"
             cmp "release/$name" "$verify/assets/$name"
           done < <(jq -r '.assets[] | [.id,.name] | @tsv' "$verify/release-meta.json")
           (cd "$verify/assets" && sha256sum -c SHA256SUMS)
