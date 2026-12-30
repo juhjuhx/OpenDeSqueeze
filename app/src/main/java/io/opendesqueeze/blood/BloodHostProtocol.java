@@ -38,8 +38,8 @@ public final class BloodHostProtocol {
             default -> throw new IllegalArgumentException("Invalid codec");
         };
         int bitrate = integer(f[5], 0, 100);
-        if (bitrate != 0 && bitrate != 10 && bitrate != 20 && bitrate != 40 && bitrate != 60 && bitrate != 100)
-            throw new IllegalArgumentException("Unsupported bitrate preset");
+        if (bitrate != 0 && bitrate < 4)
+            throw new IllegalArgumentException("Bitrate must be Auto or 4–100 Mbps");
         return new ExportSettings(factor / 1000.0,
                 height ? DesqueezeMath.Mode.PRESERVE_HEIGHT : DesqueezeMath.Mode.PRESERVE_WIDTH,
                 photo, quality, codec, bitrate, bit(f[6]), bit(f[7]));
