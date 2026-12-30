@@ -1,35 +1,34 @@
-# Release checklist
+# OpenDeSqueeze Blood V2 release acceptance
 
-Do not publish a stable Blood Edition until the required gates have recorded evidence for the exact release commit.
+A versioned **release candidate** (`v0.2.0-rc.*`) is a pre-release, not a stable release. The existing historical v0.1.1 and all SHA-specific previews remain immutable.
+
+## Release candidate — automated
+
+[Integrated workflow](../.github/workflows/blood-v2-integrated-release.yml) uses the same source SHA for all required artifacts. It runs on PRs to main (verification only), main push (versioned RC) and the existing experimental Blood UI branch (SHA-specific preview), plus manual dispatch on those publishing branches.
+
+- [ ] Android ARM64 debug APK: genuine shared UI and pixel JNI libraries, native host tests, Blood tests/check/lint, apksigner, zipalign, launcher and required native flags.
+- [ ] iOS ARM64 unsigned developer IPA: app, binary, plist, symbol, archive checks. Not installable directly.
+- [ ] Browser WASM ZIP: shared UI and pixel modules, host/ABI test and Chromium photo export smoke.
+- [ ] Linux x86-64 / macOS ARM64 native desktop ZIPs: executable and native library architecture, actual codec/pixel photo/video tests, explicit system runtime requirements. GUI runtime not validated.
+- [ ] Exact five-format inventory, ZIP integrity, SHA256SUMS and manifest bind to the same source commit.
+- [ ] Main candidates use a unique run-numbered semantic prerelease tag. Create a draft, download every uploaded asset again and byte-compare with the verified local artifact, check SHA256SUMS, then publish as a prerelease. Verify the release and tag commit. Never overwrite existing drafts/assets/tags, nor publish from a PR. The exact lightweight tag is allocated or verified only after uploaded-asset verification and before making the draft public. A matching draft/tag, a non-404 preflight response, or any checksum mismatch blocks publication; investigate the retained draft, and intentionally start a new main workflow dispatch for a new run-numbered RC. Do not delete/rewrite an old tag or overwrite draft assets to make a rerun green.
+- [ ] Working installation links and reproducible build instructions in both READMEs and BUILDING.md.
+
+## Stable / commercial release — additional gates
+
+Do not publish a stable Blood Edition until each supported platform has recorded physical/runnable acceptance appropriate to the declared distribution, from the exact release commit:
 
 | Gate | Required evidence |
 | --- | --- |
-| Toolchain | Pinned Blood compiler and verified distribution; Android SDK/NDK and Xcode versions |
-| Shared core | Tests, lint, ABI smoke tests on Android and iOS |
-| Android | APK build, device export tests, existing feature parity, signing and upgrade test |
-| iOS | Xcode application build, simulator tests, physical device export and signing instructions |
-| Media | Photo and video geometry, orientation, audio sync, codec fallback, cancellation and batch failure recovery |
-| HDR | Device-specific 10-bit and metadata validation, or explicit unsupported status |
-| Distribution | Artifact hashes, version identifiers, release notes, license notices |
-| Documentation | Working download links, tested local commands, supported platform matrix |
+| Toolchain and licensing | pinned compiler, SDK/NDK/Xcode/tool versions; notices, rights and checksum inventory |
+| Android | actual portrait/landscape/rotation, photo and video (including audio), cancellation/batch behavior, 16KiB device, compatible persistent signing identity and actual upgrade |
+| iOS | device/simulator tests, authorized Apple signing/provisioning, actual installation and export |
+| Desktop/Web | actual runnable GUI/picker, representative local image/video tests; supported browser/codec; explicitly scoped native Windows/Mobile Linux status |
+| Media | orientation, exact geometry, alpha, color, codec fallback, temporal/audio sync, cancellation, no overwrite or data loss |
+| HDR/VFR/10-bit | device-specific validation, or explicit unsupported behavior; no implied compatibility |
+| Distribution | validated installer/downloads, signed assets where applicable, immutable tags, checksum verification and rollback path |
+| Commercial | Owner's actual client workflow acceptance using copies, not destructive tests on originals |
 
-## Release procedure
+First validation set: 4000×6000 portrait at 1.33× Preserve Height gives 5320×6000, rotated JPEG, transparent PNG, batch photo exports, short SDR video with sound, actual image/video output, cancel/failure handling. Never upgrade by uninstalling to force incompatible signatures; never publish signing secrets. A green CI is not a device or commercial pass.
 
-1. Record the candidate commit and successful required CI runs.
-2. Verify Android application ID, version code and signing certificate against the prior distributed APK.
-3. Verify iOS device signing separately from simulator or unsigned builds. Never distribute signing secrets.
-4. Generate SHA-256 checksums of the actual packaged artifacts.
-5. Publish only verified artifacts and describe unsupported features explicitly.
-6. Update both READMEs with the immutable release tag and tested build commands.
-
-Desktop and Termux targets remain experimental or planned until their own build and runtime evidence exists. Do not label a core library as an installable application.
-
-## Local build acceptance
-
-- Android: `bash scripts/build-local.sh android` on a clean checkout with documented prerequisites.
-- Blood core: `bash scripts/build-local.sh core` with the compatible compiler.
-- iOS: add a tested Xcode build command after the app target exists; document Personal Team signing and device installation.
-- Record host OS, architecture, tool versions, commit, exit status and artifact path.
-- Test the exact command published in README, not an alternative manual build.
-
-Current status: checklist prepared; no release approval implied.
+See [BUILDING.md](../BUILDING.md) for exact commands and output paths; [BLOOD_V2.md](BLOOD_V2.md) for architecture and scope. Windows native, Linux ARM64 native delivery, Termux, iOS production signing, actual physical devices and commercial acceptance are not claimed by a release candidate.

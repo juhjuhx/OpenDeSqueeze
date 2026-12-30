@@ -1,195 +1,183 @@
-# Building OpenDeSqueeze
+# Build OpenDeSqueeze Blood V2 / 自行編譯
 
-## Local builds by target
+These are the current Blood V2 commands, reconciled with the [integrated GitHub Actions workflow](.github/workflows/blood-v2-integrated-release.yml). The prior geometry-only preview remains a compatibility path, not the V2 build procedure. Production signing and physical-device validation are separate.
 
-Run these commands from the repository root. **Targets are truthful about their artifacts:** the iOS target produces only an XCFramework, Android Blood produces only a library, and the desktop source preview uses the geometry library and Python/Tk plus FFmpeg rather than a desktop installer.
+## Source and toolchain / 原始碼與工具鏈
 
-| Build target | Host | Prerequisites | Output |
-| --- | --- | --- | --- |
-| `web` | Linux/macOS Bash | Node.js 22, Python 3 | `dist/OpenDeSqueeze-Web.zip` |
-| `web` | Windows PowerShell 7 | Git, Node.js 22 | Same ZIP |
-| `android` | Linux/macOS/Windows | JDK 17, Gradle 9.5.0, Android SDK 36 and Build Tools 36.0.0; Bash for checks | Debug APK |
-| `core` | Supported Blood compiler host | Blood 0.0.26 | Blood test/check/lint; no app |
-| `blood-android` | Compatible host and NDK | Blood 0.0.26, `ANDROID_NDK_HOME` | `blood-core/out/android/libdesqueeze.so` plus header |
-| `blood-ios` | macOS | Xcode and Blood 0.0.26 | `blood-core/out/Desqueeze.xcframework` |
-| `blood-desktop` | Linux x86-64/ARM64, macOS ARM64, experimental Windows x64 | Blood 0.0.26, Clang or MSVC platform linker | Native geometry `.so` / `.dylib` / `.dll`; no app |
-| `blood-wasm` | Compatible Linux/macOS/Windows host | Blood 0.0.26, Clang wasm32, `wasm-ld` | `blood-core/out/wasm/desqueeze.wasm` (not yet connected to Web UI) |
-
-One-line Bash build after installing prerequisites:
-
-~~~sh
-git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && bash scripts/build-local.sh web
-~~~
-
-Change `web` to `android`, `core`, `blood-android`, or (macOS only) `blood-ios`, or `blood-desktop` for native geometry libraries, or `blood-wasm` for a standalone geometry module. See `bash scripts/build-local.sh help`.
-
-Windows PowerShell 7:
-
-~~~powershell
-git clone -b experimental/blood-rewrite https://github.com/juhjuhx/OpenDeSqueeze.git && cd OpenDeSqueeze && .\scripts\build-local.ps1 web
-~~~
-
-For Android on Windows, replace `web` with `android` and install Git Bash/JDK/Gradle/Android SDK. The Windows Blood compiler targets remain conditional on upstream toolchain support. Run `./scripts/build-local.ps1 blood-desktop` to compile an experimental x64 Windows geometry DLL, after installing the Blood compiler and required native build tools.
-
-To use the extracted Web app, serve the directory containing its extracted `index.html` (`python3 -m http.server 8765 --directory <extracted-dir>`); when testing from the repository use `web/` or deploy it through HTTPS. The Web app currently retrieves Mediabunny from a CDN, so the ZIP contains an offline **app shell**, not a fully offline video conversion bundle. The existing conversion pipeline is not a Blood WASM port.
-
-Existing local-build CI: [Android APK](.github/workflows/android.yml), [Web ZIP](.github/workflows/web.yml), [Blood Android/iOS libraries](.github/workflows/blood-core.yml), and [Linux/macOS/Windows Web smoke](.github/workflows/local-build-matrix.yml). Successful packaging does not prove runtime media quality or frame-processing speed.
-
-**Not verified:** signed device-installable iOS IPA, desktop interactive GUI on each platform, and ARM64 Mobile Linux compatibility. Termux and ARM64 Linux Android toolchains are conditional on host-native AAPT2 and SDK compatibility; do not advertise these as verified one-command native builds.
-
-
-
-## Requirements
-
-- JDK 17
-- Android SDK Platform 36
-- Android Build Tools 36.0.0
-- Gradle 9.5.0
-- Android Gradle Plugin 9.3.0
-
-Minimum app runtime: Android 8.0 / API 26.
-
-## Android Studio
-
-1. Clone the repository.
-2. Open the repository root in Android Studio.
-3. Install Android SDK Platform 36 and Build Tools 36.0.0.
-4. Set the Gradle JDK to JDK 17.
-5. Build the `app` debug variant.
-
-Output:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-## Command line
-
-With Android SDK/JDK/Gradle available:
-
-```bash
-bash scripts/build-local.sh android
-# Require native ARM64 Blood (install and select Blood 0.0.26, set ANDROID_NDK_HOME):
-ODS_REQUIRE_BLOOD_ANDROID=1 bash scripts/build-local.sh android
-```
-
-## GitHub Actions
-
-`.github/workflows/android.yml` performs:
-
-```text
-checkout
-  ↓
-JDK 17
-  ↓
-Android SDK 36
-  ↓
-Gradle 9.5
-  ↓
-host tests
-  ↓
-source checks
-  ↓
-:app:assembleDebug
-  ↓
-OpenDeSqueeze-debug-apk artifact
-```
-
-The CI artifact is a development/debug build. Push-triggered preview releases require the expected ARM64 Blood JNI libraries, `apksigner` verification, unsigned iOS package and Web ZIP. A persistent release key and actual upgrade test remain required for a stable channel.
-
-## Runtime notes
-
-- Android 8–9 use legacy write permission for MediaStore publication.
-- AV1 MP4 export is limited to Android versions where the platform muxer supports it.
-- HEVC/AVC availability and maximum output dimensions are queried at runtime.
-- A codec capability advertisement is not trusted as final; configure/start is still allowed to fail and trigger fallback.
-
-## Upgrading an existing Android installation
-
-The existing application ID is `io.opendesqueeze`. Android in-place updates require the same application ID, compatible signing certificate (or valid signing lineage), and a non-decreasing version code. The Blood trial uses versionCode 2 / versionName 0.2.0-preview; it is not yet an approved in-place upgrade release. The historical debug build may have a different signing certificate.
-
-1. Finish pending exports and back up original media, exported files and any important settings.
-2. Download the intended APK from [Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Check its release notes and checksum when published.
-3. Verify the old and new APK certificates with `apksigner verify --print-certs old.apk` and `apksigner verify --print-certs new.apk`.
-4. If compatible, open the APK in Android's package installer or use `adb install -r new.apk` from an authorized computer.
-5. If Android reports a signature mismatch or downgrade, stop. Do not uninstall merely to force an update. Uninstalling removes app-private data; exported media should be backed up separately. A separately signed build requires a deliberate clean installation or a separately identified development variant (not currently provided).
-
-Previous previews are debug-signed; independently generated debug keys are not interchangeable. A stable release channel needs a persistent signing key, a version code greater than the distributed baseline, and an upgrade test using the actual previous APK. Settings and queue migration must be tested before promising preservation. Never publish private signing keys.
-
-## Local builds: platform support
-
-| Host | Target | Status |
-| --- | --- | --- |
-| Linux, macOS, Windows | Existing Android APK | Local Bash/PowerShell entrypoint; host SDK required |
-| Android / Termux | Android APK | Experimental; host-native Android SDK tools required |
-| Mobile Linux (ARM64) | Android APK | Experimental; compatible host tools required |
-| macOS + Xcode | Blood iOS core | `blood-ios` local library recipe, not an iOS app |
-| Linux / macOS / Windows | Web PWA ZIP | `web` local build entrypoints and CI |
-| Linux / macOS / Windows | Native desktop application | Python/Tk source preview with native Blood library; no installer |
-| iPhone terminal | Native iOS application | No supported on-device build/signing workflow |
-
-### Android from a desktop or compatible Linux host
-
-Install the requirements above and set ANDROID_HOME to the SDK directory. Use a Gradle 9.5.0 installation (this repository does not currently include a Gradle wrapper). Install SDK packages using the host-compatible sdkmanager.
+1. Clone the repository and select an existing [release tag](https://github.com/juhjuhx/OpenDeSqueeze/releases), or stay on main for development.
 
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git checkout experimental/blood-rewrite
-sdkmanager "platforms;android-36" "build-tools;36.0.0"
-bash scripts/build-local.sh android
+git switch --detach <release-tag>
 ```
 
-On Windows use PowerShell for Gradle and SDK commands, and Git Bash or WSL for the Bash checks (configure the SDK and Java in the environment where each command runs). The output is app/build/outputs/apk/debug/app-debug.apk. This builds the existing Android application; it does not establish Blood integration. Use a release tag instead of the experimental branch for reproducibility.
-
-### Android phone: Termux (experimental)
-
-Install Termux from a trusted distribution. In Termux:
+2. Install the official Blood toolchain. Download the installer from its official site and review it before running.
 
 ```sh
-pkg update
-pkg install git openjdk-17
-git clone https://github.com/juhjuhx/OpenDeSqueeze.git
-cd OpenDeSqueeze
-git checkout experimental/blood-rewrite
+curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
+# Inspect /tmp/blood-install.sh before continuing.
+sh /tmp/blood-install.sh
+export PATH="$HOME/.blood/bin:$PATH"
+blood toolchain install 0.0.26
+export BLOOD_TOOLCHAIN=0.0.26
+blood --version
+bash scripts/build-local.sh core
+```
+
+CI fixes Blood 0.0.26 and upstream UI host commit `5e39bf1df33b6f948a10ad29dc8060682bf0233d`. Record `git rev-parse HEAD`, host architecture, tool versions and exit status. Do not use the old `experimental/blood-rewrite` checkout to compile V2.
+
+中文：下載正式工具鏈並先讀安裝腳本；固定 0.0.26，從 Releases 的既有 tag 編譯可重現版本。開發用 main 可略過 detach。下面命令皆從專案根目錄執行。沒有 Gradle wrapper；不應用未驗證下載或繞過簽章。
+
+## Android
+
+**Host prerequisites:** Git, Bash, JDK 17, Gradle 9.5.0, Android SDK platform 36, Build Tools 36.0.0, a host-compatible Android NDK with ARM64 clang, zip/unzip, curl and Blood 0.0.26. CI uses Ubuntu 24.04 and its installed NDK; record the actual NDK revision rather than assuming arbitrary NDK versions are equivalent. AGP is 9.3.0. Full native UI requires Android API 28+ and ARM64.
+
+Set the environment to installed SDK/NDK directories; the values below are placeholders.
+
+```sh
+export ANDROID_HOME="/actual/path/to/android-sdk"
+export ANDROID_NDK_HOME="/actual/path/to/android-sdk/ndk/<installed-revision>"
+sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
 java -version
-uname -m
+gradle --version
+bash scripts/test-blood-android-host.sh
+bash scripts/build-blood-ui-android.sh
+ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android
 ```
 
-Keep the checkout in Termux private storage, not shared storage. Provision Gradle 9.5.0 and an Android SDK with API 36, build tools 36.0.0 and a working host-native AAPT2. Official desktop Linux SDK binaries may be x86-64/glibc and cannot be assumed to run on ARM64 Android/Bionic. A compatible AAPT2 may require an explicit Gradle override; verify its version and compatibility before using it. Do not download arbitrary patched executables or disable signature checks.
-
-Once the tools work, run the same host tests, source checks and assembleDebug command above. To copy a successful build for installation:
+Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```sh
-termux-setup-storage
-cp app/build/outputs/apk/debug/app-debug.apk ~/storage/downloads/OpenDeSqueeze-local.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
+unzip -l app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Open the APK from Downloads and grant the installer permission if required. No root is needed for normal APK installation. A locally signed APK may not update a GitHub-signed installation. This phone build path is conditional and has not been verified on a physical device.
+The APK must contain `libdesqueeze.so`, `libdesqueeze_jni.so`, `libods_android.so`, `libods_pixels_jni.so` under `lib/arm64-v8a/`. CI additionally verifies the launcher and both native UI/pixel flags. `bash scripts/build-local.sh android` without native flags builds the compatibility path and is not proof of V2 integration. Android Studio can open the project with SDK 36 and JDK 17 after staging both native libraries via these scripts; use the complete native command to produce an equivalent candidate.
 
-### Mobile Linux (postmarketOS, Mobian, Ubuntu Touch and similar)
+中文：先設定真正的 SDK、NDK 路徑，裝 JDK 17、Gradle 9.5.0、API 36 和 36.0.0 Build Tools；先跑原生 UI staging，再帶四個 ODS flags 編譯，確認四個 ARM64 動態函式庫、簽章與 16KiB ZIP alignment。16KiB 實機是否能正常運作依舊需真機驗收。不使用舊版無 flags 指令當作 V2 交付。
 
-Use the distribution's native package manager to install Git, JDK 17 and compatible Gradle/SDK host tools. Check `uname -m` and the executable architecture of AAPT2 before building. On ARM64, a glibc container alone does not solve x86-64 executable incompatibility. Emulation is optional and may be slow or unsupported. Use the desktop Android commands once prerequisites pass. The resulting APK needs Android or a compatible Android runtime such as Waydroid; it is not a native Linux application. Ubuntu Touch and other distributions may impose additional container or installation restrictions.
+### Android installation and upgrade / 安裝與更新
 
-### Blood core and iOS
+Install via system APK installer or authorized `adb install -r app/build/outputs/apk/debug/app-debug.apk` only when the existing and new APK signatures/versions are compatible. Compare `apksigner verify --print-certs` results for the old and new packages. The current RC keeps app ID `io.opendesqueeze`, versionCode 2, versionName 0.2.0-preview. Debug keys generated independently are not interchangeable. Back up client media, exports and settings; do not uninstall merely to force an update. A stable upgrade channel needs a persistent release key, higher version code and actual upgrade acceptance.
 
-The experimental branch contains the core build recipe in [.github/workflows/blood-core.yml](.github/workflows/blood-core.yml). Review the upstream compiler installer and pin a verified version before executing it. The current workflow is not a reproducible toolchain lock.
+Windows/Termux/Mobile Linux: the supported CI path is desktop Linux. Git Bash or WSL only works if all host SDK/NDK/compiler tools run in that environment; x86-64 Linux AAPT2 is not automatically runnable on ARM64 Android/Bionic. Do not use random patched toolchains. Such paths are conditional, not verified.
 
-With a compatible Blood compiler on PATH, the configured checks are:
+中文：APK 不同簽章不能直接覆蓋。不為了強制安裝而卸載舊版、清資料，也不要公開私鑰。Termux／Mobile Linux 的 ARM64 主機 AAPT2、SDK、NDK 相容性尚未實測；可下載已建好的 ARM64 APK 使用。
+
+## iOS
+
+On Apple Silicon macOS with Xcode and iPhoneOS SDK, install Blood 0.0.26, Git, Python 3, zip/unzip. The CI uses macos-15; the app target is arm64 iOS 17.4.
 
 ```sh
-cd blood-core
-blood test
-blood check
-blood lint
+xcodebuild -version
+xcrun --sdk iphoneos --show-sdk-path
+bash ios/blood-host/build.sh
+unzip -t dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+shasum -a 256 dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
 ```
 
-Android core compilation additionally needs a compatible NDK and the workflow's android-arm64 target. iOS core compilation requires macOS/Xcode and the workflow's device/simulator targets; the XCFramework is a library, not an IPA. The iOS photo/video preview app has its own [build instructions](ios/README.md). For installation, users must select their own development team in Xcode, connect their iPhone, enable Developer Mode when required, and build/run. Personal Team provisioning has limitations and may require periodic re-signing. iSH and other iPhone terminals do not provide a supported replacement for Xcode and Apple device signing.
+Output: `dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa`. Script validates app plist, binary and exported symbols. **Unsigned IPA is not directly installable.** Use an authorized Apple signing/provisioning identity and match the app's entitlements/bundle identity. This repository does not ship credentials or claim a fully verified signing workflow. `bash scripts/build-local.sh blood-ios` builds the XCFramework only; not the V2 app.
 
-### Native desktop source preview
+中文：需要 Apple Silicon Mac + Xcode/SDK，執行血液語言原生 Host 指令產出 IPA，未簽章版本僅供開發者。真機安裝需 Apple 簽章與對應 provisioning；未驗證的簽署方式不應當成一般用戶安裝流程。
 
-Follow [desktop/README.md](desktop/README.md) for Linux, Windows, macOS and Mobile Linux source build, launcher, dependencies and tests. Desktop media processing uses system FFmpeg for SDR video; Android does not bundle FFmpeg. Windows and Mobile Linux remain conditional on a working compiler and host dependencies.
+## Web
 
-## Release acceptance
+**Host prerequisites:** Git, Bash, Node.js 22, Python 3, Blood 0.0.26, Clang with wasm32 support, wasm-ld. Ubuntu: `sudo apt-get install clang lld`. On macOS provide a Clang/LLD toolchain that supports the WASM target and executable on PATH.
 
-See [release checklist](docs/RELEASE-CHECKLIST.md). The local entrypoints accept `web`, `core`, `blood-android`, and (macOS) `blood-ios`, in addition to `android`. The iOS preview app build is documented in [ios/README.md](ios/README.md); unsigned packages are not installable as-is.
+```sh
+bash scripts/build-blood-web.sh
+unzip -t dist/OpenDeSqueeze-Web.zip
+mkdir -p /tmp/ods-web
+unzip -q dist/OpenDeSqueeze-Web.zip -d /tmp/ods-web
+python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/ods-web
+```
+
+Open http://127.0.0.1:8765. ZIP contains shared UI `surface.wasm`, pixel engine `desqueeze.wasm` and JavaScript host. The exact browser smoke used in CI (run while the manual HTTP server is stopped):
+
+```sh
+smoke_dir="$(mktemp -d)"
+npm install --prefix "$smoke_dir" --no-audit --no-fund playwright@1.56.1
+"$smoke_dir/node_modules/.bin/playwright" install chromium
+BLOOD_PLAYWRIGHT="$smoke_dir/node_modules/playwright/index.mjs" node scripts/check-blood-browser.mjs /tmp/ods-web
+```
+
+Linux Chromium may need the documented Playwright system dependencies (CI uses `install --with-deps chromium`). This tests browser photo export; video depends on WebCodecs and a pinned Mediabunny CDN dependency, not guaranteed fully offline. Do not claim WebGPU/HDR support. Browser output does not upload media. Windows can extract the Web ZIP and run `py -3 -m http.server 8765 --bind 127.0.0.1 --directory <extracted-dir>`.
+
+**Important:** `scripts/build-local.sh web` and PowerShell `./scripts/build-local.ps1 web` package the legacy PWA, not the shared Blood V2 WASM UI. Their output filename is similar; keep separate artifacts.
+
+中文：安裝 Node 22、Python、Blood 及 WASM Clang/LLD 後執行 build-blood-web.sh。解壓 ZIP、用 HTTP 伺服器開啟網頁；不可只雙擊 HTML。Chromium 的照片匯出 smoke 有明確測試，影片依 WebCodecs／CDN 相依套件，不能宣稱全面離線或影片已驗畢。舊 PWA 指令仍保留，但與 V2 不同。
+
+## Desktop
+
+Only macOS ARM64 and Linux x86-64 native desktop candidates are distributed in the RC. Linux ARM64 underlying library build can be attempted; Windows geometry-only source path is experimental. Native GUI interaction/picker/device rendering is a separate acceptance gate from CI's native photo/video codec tests.
+
+### macOS ARM64
+
+Requirements: Xcode / Command Line Tools 16.3+ (CI: macos-15), Git, Python 3.12, Pillow 11.3.0, FFmpeg/ffprobe and Blood 0.0.26.
+
+```sh
+brew install ffmpeg
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+### Linux x86-64
+
+Ubuntu 24.04 CI installs the following dependencies for the official upstream graphical runtime, plus Python 3.12/Pillow 11.3.0:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y clang-19 lld-19 libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype6-dev libharfbuzz-dev libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers zenity ffmpeg zip unzip
+```
+
+Install the official [wgpu-native v29.0.1.1](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1) x86-64 runtime. The CI downloads `wgpu-linux-x86_64-release.zip` and installs its two headers in `/usr/local/include/webgpu/` and `libwgpu_native.so` in `/usr/local/lib/`. Review the upstream asset before installing; only use architecture-matching files. These are system-level installs; consult the OS package manager/official upstream docs for alternatives.
+
+```sh
+# From a freshly extracted official wgpu-native release directory:
+sudo install -D "$(find . -name webgpu.h -type f -print -quit)" /usr/local/include/webgpu/webgpu.h
+sudo install -D "$(find . -name wgpu.h -type f -print -quit)" /usr/local/include/webgpu/wgpu.h
+sudo install -D "$(find . -name libwgpu_native.so -type f -print -quit)" /usr/local/lib/libwgpu_native.so
+sudo ldconfig
+```
+
+Back at OpenDeSqueeze root:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CC=clang-19 BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+Outputs: `desktop/ods-native` plus `blood-core/out/desktop/libdesqueeze.dylib` (macOS) or `libdesqueeze.so` (Linux). To run a downloaded desktop archive, install the same runtime dependencies and run `bash launch-native.sh` within the extracted folder, using your Python environment's interpreter if needed: `ODS_DESKTOP_PYTHON=/path/to/python bash launch-native.sh`. Never relabel this archive as a signed installer. Linux file dialogs use Zenity. Native desktop media path supports bounded SDR 8-bit CFR, rejects HDR, incompatible VFR and unsupported codec settings; use original clips and verify audio/geometry.
+
+中文版：Apple Silicon macOS 裝 FFmpeg、Xcode 與 Pillow 11.3.0；Linux x64 另需要上面的圖形／Vulkan／wgpu-native v29.0.1.1 官方 runtime 與 Zenity。發行 ZIP 不內含這些系統函式庫，解壓後先完成依賴配置，再執行 launch-native.sh。CI 有實際影像核心與媒體轉換測試，但原生視窗、選檔及硬體 GPU 仍需實機驗收。HDR/10-bit/VFR 等不可用時會拒絕，不應默認假裝正常轉換。
+
+### Windows and other architectures (experimental) / Windows 及其他架構
+
+Install PowerShell 7, official Blood 0.0.26 compatible toolchain, Git, Clang/MSVC linker as required by Blood, Python and FFmpeg for CLI. From the repository root:
+
+```powershell
+$env:BLOOD_TOOLCHAIN = "0.0.26"
+.\scripts\build-local.ps1 blood-desktop
+python desktop/desqueeze.py --help
+python desktop/desqueeze.py input.mp4 output.mp4 --library blood-core/out/desktop/desqueeze.dll --factor 1330 --preserve-height
+```
+
+This produces a geometry DLL and uses a legacy SDR FFmpeg CLI; it is **not a native Blood GUI**. It remains conditional pending a real hosted/native verification. The already packaged Web V2 is the recommended Windows trial. Linux ARM64 can attempt `bash scripts/build-local.sh blood-desktop` with the compatible upstream runtime, but the RC has no verified ARM64 native desktop archive.
+
+## Verify / 驗收
+
+The [integrated workflow](.github/workflows/blood-v2-integrated-release.yml) builds the required five candidate packages with actual Android JNI/launcher and alignment checks, iOS native ARM64 archive, browser photo-export smoke, and desktop native codec tests. It packages the exact source SHA, asset names and hashes in manifest/SHA256SUMS. A versioned RC is distinct from a stable release. See [RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md). Physical Android/iPhone test, production signing, platform-native GUI, HDR/VFR/codec/audio/upgrade testing and actual client-media acceptance are separate and cannot be inferred from CI.
+
+中文：完整建置交給 GitHub Actions，單一 SHA 五個資產與雜湊一致才發候選版。正式版仍須真機、簽章、升級和影像品質等證據。
