@@ -65,6 +65,11 @@ These are arithmetic examples from the code; successful encoding also requires t
 
 **Existing real browser smoke:** the repository's [Chromium test](https://github.com/juhjuhx/OpenDeSqueeze/blob/22f7e05f8b15cfce8f7b09dcdda76cd117b34c6e/scripts/check-blood-browser.mjs) creates a synthetic 16 × 16 PNG, clicks the actual Blood-projected Choose button, uploads through the system picker, clicks Export, downloads a JPEG and asserts 16 × 12 dimensions (default 1.33× Preserve width). No user photos or audio are involved. The reference release's [integrated CI](https://github.com/juhjuhx/OpenDeSqueeze/actions/runs/52705234164) passed.
 
+
+**Additional artifact verification (2026-12-30):** downloaded the immutable [Web candidate](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70), checked ZIP integrity and SHA256 `c001c24309c2d960a210d48dba1f7e809e6258bda046416febca0799c01c16a0`, loaded the archive's actual `surface.wasm` and `desqueeze.wasm` in Node, checked all five table examples in both modes (20 real ABI assertions), RGBA identity and UI's default export payload `1330 · 0 · JPEG · 95 · AUTO · 16 · 1 · 0`. All passed. A fresh runtime screenshot was not captured; the labelled diagrams are intentionally illustrative. Existing Chromium evidence remains the real UI click/export test, not this new WASM-only check.
+
+**額外實物驗證：** 2026-12-30 實際重下載既有 Web ZIP，驗 SHA256／ZIP 完整性並以 Node 載入原本的兩個 WASM 模組；上表 5 組兩模式共 20 項 ABI 斷言、RGBA identity 和實際 UI 預設輸出 payload 全數 PASS。此次未取得新的真實 UI 截圖，示意圖不會冒充；先前 Chromium smoke 仍是實際 UI 點擊與下載證據。
+
 ## 4. Walkthrough: video with sound / 影片與聲音
 
 Select a **short SDR 8-bit CFR** test clip (e.g. 1920 × 1080 with audio). Keep the original and use a new destination. Start with **1.33×**, **Preserve height OFF** (Keep width • reduce height) → expected 1920 × 812. For a 2× lens choose 2×, and choose the height-preserving mode only if the device can encode the larger 3840 × 1080 frame.
