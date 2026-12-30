@@ -7,6 +7,32 @@
 
 Correct squeezed footage and photos from your anamorphic lens without sending media to a server. Choose a lens ratio, preserve width or height, and export to a new file. The V2 product screen, state reducer, geometry and bounded RGB/RGBA resampling share Blood code; platform file pickers and codecs are native adapters.
 
+## See how it works
+
+![Annotated shared Blood control map](docs/assets/shared-ui-control-map.svg)
+
+*Source-based illustration of the shared controls, not a live screenshot or a photo preview.* The real screen shares these five sections across supported hosts:
+
+1. **Source media** — choose/replace media; selection summary, then batch export where supported.
+2. **Lens factor** — 1.25×, 1.33×, 1.50×, 1.55×, 1.80×, 2.00× presets and a 1.01–3.00× custom slider.
+3. **Photo output** — JPEG, PNG, WebP, 80–100% quality; actual format support differs by platform.
+4. **Video output** — Auto, H.264, HEVC, AV1; 4–100 Mbps, audio retained by default, HDR off. The adapter may reject unsupported settings.
+5. **Status / Export** — choose media before export; while active the settings lock. Read success/failure status and retrieve the new files.
+
+![Illustration: portrait 1.33x expansion and height reduction](docs/assets/desqueeze-geometry.svg)
+
+The ratio restores squeezed horizontal geometry, not detail lost during capture. Core outputs are even-aligned. With a 4000 × 6000 photo, 1.33× produces **5320 × 6000** in Preserve height mode, or **4000 × 4510** in Preserve width mode. These are arithmetic examples, not cross-device certification.
+
+### Photo example
+
+Choose a backup 4000 × 6000 portrait → **1.33×** → turn **Preserve height ON** → JPEG 95% (PNG for alpha where supported) → **Export selected media**. Open the new file and check 5320 × 6000, orientation and shape proportions. The actual web Chromium smoke uses a synthetic image, system picker, Blood UI click and a downloaded JPEG. [Full photo guide and evidence](docs/USER_GUIDE.md#3-walkthrough-portrait-jpeg--直幅照片).
+
+### Video example
+
+Choose a short 1920 × 1080 SDR 8-bit CFR clip with sound → **1.33×**, Preserve height OFF (keep width) → 1920 × 812 → H.264/16 Mbps (or Auto), Retain audio ON, HDR OFF → export. Verify duration, dimensions, playback and audio sync. **iOS accepts Auto, 16 default control, audio retained, SDR only** (platform selects actual encoder/bitrate). Web requires WebCodecs/CDN; desktop native SDR path rejects HDR/VFR/high-bit depth. Don't assume the examples prove your device supports a mode.
+
+Android exports to Pictures/OpenDeSqueeze or Movies/OpenDeSqueeze; Web adds download links below the form; iOS uses a share results sheet; native desktop selects an output directory. [Illustrated handbook: photo, video, ratios, file destinations and limits](docs/USER_GUIDE.md).
+
 ## Download and install
 
 Go to [Releases](https://github.com/juhjuhx/OpenDeSqueeze/releases). Choose the newest **Blood V2 release candidate** (`v0.2.0-rc.*`) with its matching `manifest.json` and `SHA256SUMS`. A previously verified build is [Blood V2 b2d2a68](https://github.com/juhjuhx/OpenDeSqueeze/releases/tag/preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70). The versioned RC pipeline builds each platform from the exact same commit; a green build is not physical-device or commercial acceptance.
@@ -55,7 +81,7 @@ Use a release tag for reproducibility or `main` for development. Do not follow t
 ```sh
 git clone https://github.com/juhjuhx/OpenDeSqueeze.git
 cd OpenDeSqueeze
-git switch --detach <release-tag>  # choose an existing tag from Releases; omit for main
+git switch --detach preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70  # example known tag; omit for main
 ```
 
 Install [Blood 0.0.26](https://blood-lang.org/) and the platform prerequisites. Then select one target. [BUILDING.md](BUILDING.md) contains complete setup, verification, and output paths.
@@ -70,6 +96,160 @@ Install [Blood 0.0.26](https://blood-lang.org/) and the platform prerequisites. 
 | Windows geometry DLL (experimental) | `pwsh ./scripts/build-local.ps1 blood-desktop` | `blood-core/out/desktop/desqueeze.dll`; not native GUI |
 
 Windows may use the verified Web ZIP without compiling. The simple `build-local.sh web` or `build-local.ps1 web` target is the preserved legacy PWA, **not** the Blood V2 WASM UI. Native Windows, Termux and Linux ARM64 remain conditional and unverified.
+
+### Copy-paste build recipes
+
+The commands below reproduce the actual integrated workflow's build paths. Install only the target's prerequisites; use [BUILDING.md](BUILDING.md) for additional context and failure recovery.
+
+<details>
+<summary><b>0 · Shared source and Blood 0.0.26</b></summary>
+
+Prerequisites: Git, Bash and Python 3 on Linux/macOS. The known preview tag below is an example of a reproducible checkout; use any actual newer RC tag listed in Releases by changing the variable.
+
+```sh
+git clone https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+TAG=preview-bloodv2-b2d2a687df812c52bc458a37f049c3cfa422de70
+git switch --detach "$TAG"  # skip for main development
+curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
+# Review the official installer before executing it.
+sh /tmp/blood-install.sh
+export PATH="$HOME/.blood/bin:$PATH" BLOOD_TOOLCHAIN=0.0.26
+blood toolchain install 0.0.26
+blood --version
+bash scripts/build-local.sh core
+git rev-parse HEAD
+```
+
+</details>
+<details>
+<summary><b>1 · Android ARM64 native APK (Linux desktop toolchain)</b></summary>
+
+Install JDK 17, Gradle 9.5.0 (no Gradle wrapper), Android SDK command-line tools, API 36 + Build Tools 36.0.0, compatible Android NDK, Git, Bash, curl, zip/unzip, Blood 0.0.26. Set SDK and NDK to your actual installed directories before the commands. Native UI supports API 28+.
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk" # replace if different
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/REPLACE_WITH_INSTALLED_REVISION"
+# Ensure sdkmanager is on PATH.
+sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
+java -version
+gradle --version
+bash scripts/test-blood-android-host.sh
+bash scripts/build-blood-ui-android.sh
+ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android
+APK=app/build/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$APK"
+unzip -l "$APK" | grep 'lib/arm64-v8a/'
+```
+
+**Output:** `app/build/outputs/apk/debug/app-debug.apk`, four ARM64 Blood libraries. Debug signing only. Do not uninstall an older app to force signature-incompatible updates.
+
+</details>
+<details>
+<summary><b>2 · iOS ARM64 developer IPA (Apple Silicon macOS/Xcode)</b></summary>
+
+Install Xcode with iPhoneOS SDK, Python 3, Git, Bash, zip/unzip, and the pinned Blood compiler. Target iOS 17.4+.
+
+```sh
+xcodebuild -version
+xcrun --sdk iphoneos --show-sdk-path
+bash ios/blood-host/build.sh
+unzip -t dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+shasum -a 256 dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa
+```
+
+**Output:** `dist/OpenDeSqueeze-iOS-Blood-native-unsigned.ipa`. The archive is unsigned and requires Apple signing/provisioning; it cannot install directly.
+
+</details>
+<details>
+<summary><b>3 · Web Blood V2 WASM app (Linux/macOS)</b></summary>
+
+Install Node.js 22, Python 3, Git, Bash, Clang wasm32, wasm-ld, unzip and Blood 0.0.26 (Ubuntu: `sudo apt-get install clang lld`; macOS use compatible Clang/LLD). Use the V2 script, not the legacy PWA target.
+
+```sh
+node --version
+clang --version
+wasm-ld --version
+bash scripts/build-blood-web.sh
+unzip -t dist/OpenDeSqueeze-Web.zip
+STAGE="$(mktemp -d)"
+unzip -q dist/OpenDeSqueeze-Web.zip -d "$STAGE"
+python3 -m http.server 8765 --bind 127.0.0.1 --directory "$STAGE"
+```
+
+Open http://127.0.0.1:8765. **Output:** `dist/OpenDeSqueeze-Web.zip` contains `surface.wasm` and `desqueeze.wasm`.
+
+</details>
+<details>
+<summary><b>4 · macOS ARM64 native desktop candidate</b></summary>
+
+Requires Xcode Command Line Tools 16.3+, Git, Python 3.12, Pillow 11.3.0, FFmpeg/ffprobe and Blood 0.0.26.
+
+```sh
+brew install ffmpeg
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+file desktop/ods-native blood-core/out/desktop/libdesqueeze.dylib
+lipo desktop/ods-native -verify_arch arm64
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+**Output:** `desktop/ods-native`, `blood-core/out/desktop/libdesqueeze.dylib`. Native window/device acceptance separately pending; distributed ZIP runs via `bash launch-native.sh`.
+
+</details>
+<details>
+<summary><b>5 · Linux x86-64 native desktop candidate (Ubuntu 24.04 CI recipe)</b></summary>
+
+Install Git, Bash, Python 3.12, venv, Pillow, ffmpeg and Blood 0.0.26. Official renderer wgpu-native v29.0.1.1 is necessary; review the archive and system-level changes first. Use architecture-matching headers and runtime.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y clang-19 lld-19 libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype6-dev libharfbuzz-dev libfontconfig1-dev libdbus-1-dev libvulkan1 mesa-vulkan-drivers zenity ffmpeg zip unzip
+WGPU_TMP="$(mktemp -d)"
+curl -fL https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o "$WGPU_TMP/wgpu.zip"
+unzip -q "$WGPU_TMP/wgpu.zip" -d "$WGPU_TMP/runtime"
+sudo install -D "$(find "$WGPU_TMP/runtime" -name webgpu.h -type f -print -quit)" /usr/local/include/webgpu/webgpu.h
+sudo install -D "$(find "$WGPU_TMP/runtime" -name wgpu.h -type f -print -quit)" /usr/local/include/webgpu/wgpu.h
+sudo install -D "$(find "$WGPU_TMP/runtime" -name libwgpu_native.so -type f -print -quit)" /usr/local/lib/libwgpu_native.so
+sudo ldconfig
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install Pillow==11.3.0
+export BLOOD_CC=clang-19 BLOOD_CPU=generic
+bash scripts/build-blood-desktop-ui.sh --build-only
+file desktop/ods-native blood-core/out/desktop/libdesqueeze.so
+ODS_TEST_NATIVE_MEDIA=1 python -m unittest discover -s desktop -p 'test_blood_media_host.py' -v
+bash scripts/build-blood-desktop-ui.sh
+```
+
+**Output:** `desktop/ods-native`, `blood-core/out/desktop/libdesqueeze.so`; graphical runtime/picker separately pending. Linux Zenity currently selects one file at a time.
+
+</details>
+<details>
+<summary><b>6 · Windows x64 experimental geometry CLI (not native Blood GUI)</b></summary>
+
+Use official Blood 0.0.26 compatible Windows toolchain (Clang/MSVC linker as required by Blood), Git, Python 3, FFmpeg and PowerShell 7. The already packaged Web V2 is the supported trial route; native Windows toolchain/runtime is not validated.
+
+```powershell
+git clone https://github.com/juhjuhx/OpenDeSqueeze.git
+cd OpenDeSqueeze
+$env:BLOOD_TOOLCHAIN = "0.0.26"
+blood --version
+.\scripts\build-local.ps1 blood-desktop
+Get-FileHash -Algorithm SHA256 blood-core/out/desktop/desqueeze.dll
+python desktop/desqueeze.py --help
+# Use copied SDR media and a new, non-existing output path:
+python desktop/desqueeze.py input.mp4 output.mp4 --library blood-core/out/desktop/desqueeze.dll --factor 1330 --preserve-height
+```
+
+**Output:** `blood-core/out/desktop/desqueeze.dll`, geometry-only CLI. Linux ARM64 / Termux remain conditional; no native Windows or Linux ARM64 installation package is provided by this RC.
+
+</details>
 
 ## Architecture and evidence
 
