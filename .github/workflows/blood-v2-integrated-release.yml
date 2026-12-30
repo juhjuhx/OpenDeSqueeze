@@ -1,7 +1,10 @@
-name: Blood V2 integrated native preview
+name: Blood V2 integrated native release candidate
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [experimental/blood-unified-ui]
+    branches: [main, experimental/blood-unified-ui]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -192,11 +195,9 @@ jobs:
           name: release-desktop-${{ matrix.platform }}
           path: dist/OpenDeSqueeze-Blood-v2-desktop-${{ matrix.platform }}.zip
           if-no-files-found: error
-  publish:
+  verify:
     needs: [android, ios, web, desktop]
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -205,10 +206,61 @@ jobs:
           merge-multiple: true
           path: release
       - run: python3 scripts/blood-v2-release-inventory.py
-      - name: Immutable same SHA preview
+      - run: cd release && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-candidate
+          path: release/
+          if-no-files-found: error
+  publish:
+    needs: [verify]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/experimental/blood-unified-ui')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-candidate
+          path: release
+      - name: Check exact source commit and inventory
+        run: |
+          test "$(jq -r .commit release/manifest.json)" = "$GITHUB_SHA"
+          (cd release && sha256sum -c SHA256SUMS)
+      - name: Stage immutable release, download and verify uploaded bytes before publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="preview-bloodv2-${GITHUB_SHA}"
-          if gh release view "$tag" >/dev/null 2>&1; then exit 1; fi
-          gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "OpenDeSqueeze Blood V2 preview ${GITHUB_SHA:0:7}" --notes "Real shared Blood UI and pixel core; Android debug ARM64, iOS unsigned, Web WASM ZIP. Desktop Linux/macOS native candidates with separately required runtime libraries; upstream renderer/device/signing/HDR and commercial acceptance are separate. See docs/BLOOD_V2.md for exact platform boundaries. Prior preview preserved."
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tag="v0.2.0-rc.${GITHUB_RUN_NUMBER}"
+            title="OpenDeSqueeze 0.2.0 RC ${GITHUB_RUN_NUMBER} · Blood V2"
+          else
+            tag="preview-bloodv2-${GITHUB_SHA}"
+            title="OpenDeSqueeze Blood V2 preview ${GITHUB_SHA:0:7}"
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Immutable release already exists: $tag"; exit 1
+          fi
+          notes="Exact source commit: $GITHUB_SHA. CI-verified release candidate (not stable): Android ARM64 debug APK, iOS ARM64 unsigned developer IPA, Web ZIP with shared WASM UI and pixel core, Linux x86-64 and macOS ARM64 native candidates requiring external runtime libraries. Physical devices, native desktop window, Windows native, stable signing/upgrade, HDR/VFR and commercial acceptance remain separate. Installation/build and platform limits: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md and BUILDING.md. SHA256SUMS and manifest.json identify these exact assets. Historical releases are preserved."
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" release/* --target "$GITHUB_SHA" --draft --prerelease --title "$title" --notes "$notes"
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag and .draft == true) | .id')"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          verify="$(mktemp -d)"
+          trap 'rm -rf "$verify"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$verify/release-meta.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg tag "$tag" '.draft == true and .prerelease == true and .target_commitish == $sha and .tag_name == $tag' "$verify/release-meta.json"
+          printf '%s\n' release/* | sed 's#^release/##' | sort > "$verify/expected.txt"
+          jq -r '.assets[].name' "$verify/release-meta.json" | sort > "$verify/uploaded.txt"
+          cmp "$verify/expected.txt" "$verify/uploaded.txt"
+          mkdir "$verify/assets"
+          while IFS=$'\t' read -r asset_id name; do
+            [[ "$asset_id" =~ ^[0-9]+$ ]]
+            [[ "$name" != */* && "$name" != .* && -f "release/$name" ]]
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$verify/assets/$name"
+            cmp "release/$name" "$verify/assets/$name"
+          done < <(jq -r '.assets[] | [.id,.name] | @tsv' "$verify/release-meta.json")
+          (cd "$verify/assets" && sha256sum -c SHA256SUMS)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --jq '.html_url'
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" | jq -e --arg sha "$GITHUB_SHA" --arg tag "$tag" '.draft == false and .prerelease == true and .target_commitish == $sha and .tag_name == $tag'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
