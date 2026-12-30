@@ -15,15 +15,15 @@ This document defines the candidate delivery contract. A source commit or succes
 
 1. Pin compiler 0.0.26 and upstream UI host source at `5e39bf1df33b6f948a10ad29dc8060682bf0233d`; resolve package locks, preserve MIT notices. Source comparison of community bloodcn identified useful components but official UI kit avoids a second incompatible renderer.
 2. Independently compile, run core/shared tests, validate actual platform artifact members. Web additionally exercises WASM pixel identity + actual UI ABI. Native device runtime, touch, codec and audio regressions remain separate.
-3. Only one integration branch; preserve previous immutable preview (Java/Swift/HTML controls) and default branch until newer evidence supports promotion.
-4. Release a same-SHA immutable preview, SHA256SUMS, manifest and native artifacts. Verify package integrity; list physical tests explicitly as pending unless independently performed.
+3. Blood V2 integrated UI is on main. Preserve previous immutable geometry-only and native previews; do not confuse a legacy package with the V2 RC.
+4. PR verifies the five-package inventory without publishing. Main publishes a versioned v0.2.0-rc.* pre-release from an exact SHA after all five jobs and inventory validation succeed. The draft's uploaded bytes must be re-downloaded and matched before publication; previous tags/assets remain immutable. List physical tests explicitly as pending unless independently performed.
 5. Owner acceptance: 1.33× portrait photo, rotated JPEG, transparent PNG, batch photos, short SDR video with sound, audio sync and selectable ratios; assert actual new UI loads. Do not use original client files for destructive testing.
 
 ## Build commands
 
 See the branch's actual GitHub Actions run and platform scripts. The following commands build candidates, not device certification:
 
-- Android: `ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 bash scripts/build-local.sh android` (native UI staging per script).
+- Android: `bash scripts/build-blood-ui-android.sh`, then `ODS_REQUIRE_BLOOD_UI=1 ODS_REQUIRE_BLOOD_PIXELS=1 ODS_REQUIRE_BLOOD_ANDROID=1 ODS_REQUIRE_16K_ANDROID=1 bash scripts/build-local.sh android`. See [BUILDING.md](../BUILDING.md#android) for JDK/SDK/NDK setup.
 - iOS: `bash ios/blood-host/build.sh`
 - Web: `bash scripts/build-blood-web.sh`
 - macOS/Linux desktop: `bash scripts/build-blood-desktop-ui.sh --build-only`
